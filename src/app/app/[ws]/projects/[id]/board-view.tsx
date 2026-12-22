@@ -54,7 +54,8 @@ export function BoardView({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm text-fg-secondary">
-        Drag cards, or focus one and press Alt + ← / → to move it between columns.
+        Drag a card by its handle, or focus the handle and press Alt + ← / → to move it between
+        columns.
       </p>
       <p className="sr-only" aria-live="polite" data-testid="board-announcement">
         {announce}
@@ -67,13 +68,7 @@ export function BoardView({
         cardLabel={(c) => `${c.title}, ${TASK_STATUS_LABELS[c.columnId]}`}
         renderCard={(c) => (
           <div className="flex flex-col gap-1">
-            <Link
-              href={c.href}
-              className="font-medium"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-              }}
-            >
+            <Link href={c.href} className="font-medium">
               {c.title}
             </Link>
             <span className="text-sm text-fg-secondary">

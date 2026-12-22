@@ -116,13 +116,15 @@ test.describe('Phase 4: get a contract signed, run a project', () => {
     // Kanban: move "Crawl site" from To do to In progress with the keyboard.
     await agency.getByRole('link', { name: 'Board', exact: true }).click();
     await expectNoSeriousA11yIssues(agency);
-    const card = agency.getByRole('button', { name: 'Crawl site, To do' });
+    const card = agency.getByRole('button', { name: 'Move Crawl site, To do' });
     await card.focus();
     await agency.keyboard.press('Alt+ArrowRight');
     await expect(agency.getByTestId('board-announcement')).toHaveText(
       'Crawl site moved to In progress.',
     );
-    await expect(agency.getByRole('button', { name: 'Crawl site, In progress' })).toBeVisible();
+    await expect(
+      agency.getByRole('button', { name: 'Move Crawl site, In progress' }),
+    ).toBeVisible();
     await agency.reload();
     await expect(
       agency.getByRole('region', { name: 'In progress', exact: true }).getByText('Crawl site'),

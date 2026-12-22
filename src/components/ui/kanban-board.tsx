@@ -17,6 +17,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { GripVertical } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +37,7 @@ interface KanbanBoardProps<C extends KanbanCard> {
   renderCard: (card: C) => ReactNode;
   /** Called when a card is dropped in a column (possibly the same one), with its new index. */
   onMove: (cardId: string, toColumnId: string, toIndex: number) => void;
-  /** Accessible name for a card (read with the Alt+arrow shortcut hint). */
+  /** Names a card for its drag handle ("Move <label>"); defaults to the card id. */
   cardLabel?: (card: C) => string;
   /** Names the scrolling board region. */
   label?: string;
@@ -78,42 +79,56 @@ function SortableCard({
   children,
 }: {
   id: string;
-  label?: string;
+  label: string;
   onStep: (delta: -1 | 1) => void;
   children: ReactNode;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id,
-  });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'rounded-md border border-border-subtle bg-panel-solid p-3 text-base text-fg',
+        'flex items-start gap-2 rounded-md border border-border-subtle bg-panel-solid p-3 text-base text-fg',
         isDragging && 'opacity-60',
       )}
-      {...attributes}
-      {...listeners}
-      aria-label={label}
-      aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
-      onKeyDown={(e) => {
-        if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-          e.preventDefault();
-          onStep(e.key === 'ArrowLeft' ? -1 : 1);
-          return;
-        }
-        listeners?.onKeyDown?.(e);
-      }}
     >
-      {children}
+      {/* The handle is the only control that drags, so links inside the card stay separate controls. */}
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        className="-ml-1 grid size-6 shrink-0 cursor-grab place-items-center rounded-sm text-fg-muted hover:bg-hover hover:text-fg"
+        {...attributes}
+        {...listeners}
+        aria-label={`Move ${label}`}
+        aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+        onKeyDown={(e) => {
+          if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            e.preventDefault();
+            onStep(e.key === 'ArrowLeft' ? -1 : 1);
+            return;
+          }
+          listeners?.onKeyDown?.(e);
+        }}
+      >
+        <GripVertical className="size-4" aria-hidden />
+      </button>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
 
 /**
- * Drag-and-drop board (mouse, touch and keyboard: Space to lift, arrows to move, Space to drop;
- * or Alt+Left/Right to move a focused card to the neighbouring column).
+ * Drag-and-drop board. Each card has a drag handle: mouse/touch drag, or keyboard Space to lift,
+ * arrows to move, Space to drop; Alt+Left/Right moves the card to the neighbouring column.
  */
 export function KanbanBoard<C extends KanbanCard>({
   columns,
@@ -179,7 +194,7 @@ export function KanbanBoard<C extends KanbanCard>({
                   <SortableCard
                     key={card.id}
                     id={card.id}
-                    label={cardLabel?.(card)}
+                    label={cardLabel?.(card) ?? card.id}
                     onStep={(d) => {
                       step(card, d);
                     }}

@@ -314,6 +314,7 @@ export function Gallery({ timeZone, currency }: { timeZone: string; currency: st
             ]}
             cards={cards}
             renderCard={(c) => c.title}
+            cardLabel={(c) => c.title}
             onMove={(cardId, toColumnId, toIndex) => {
               setCards((prev) => {
                 const card = prev.find((c) => c.id === cardId);
