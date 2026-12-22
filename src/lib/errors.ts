@@ -6,6 +6,7 @@ export const ERROR_CODES = [
   'RATE_LIMITED',
   'PLAN_LIMIT',
   'CONFLICT',
+  'MFA_REQUIRED',
   'INTERNAL',
 ] as const;
 
@@ -29,6 +30,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   RATE_LIMITED: 'Too many attempts. Please wait a moment and try again.',
   PLAN_LIMIT: 'Your plan limit has been reached. Upgrade to add more.',
   CONFLICT: 'This was changed by someone else. Refresh and try again.',
+  MFA_REQUIRED: 'Confirm with your authenticator app to continue.',
   INTERNAL: 'Something went wrong on our side. Please try again.',
 };
 

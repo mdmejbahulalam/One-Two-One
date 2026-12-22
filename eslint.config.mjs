@@ -37,6 +37,9 @@ const eslintConfig = defineConfig([
       'src/features/workspace/data-rights/**',
       'src/lib/env.ts',
       'src/lib/env.test.ts',
+      // Server-only tables with no user grants (append-only audit, rate-limit counters).
+      'src/lib/audit.ts',
+      'src/lib/adapters/ratelimit/index.ts',
     ],
     rules: {
       'no-restricted-imports': [

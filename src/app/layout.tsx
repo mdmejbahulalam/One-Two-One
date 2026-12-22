@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { geist, geistMono } from './fonts';
 import '@/styles/globals.css';
 
@@ -7,7 +8,10 @@ export const metadata: Metadata = {
   description: 'Client management for SEO and digital marketing agencies.',
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  // Reading request headers makes every page dynamic, which the per-request CSP nonce
+  // set in src/proxy.ts requires (Next applies it to its scripts automatically).
+  await headers();
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body>

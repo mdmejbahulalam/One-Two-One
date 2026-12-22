@@ -30,6 +30,8 @@ export const serverEnvSchema = publicEnvSchema
     UPSTASH_REDIS_REST_TOKEN: optionalString,
     CRON_SECRET: z.string().min(32, 'CRON_SECRET must be at least 32 characters'),
     SENTRY_DSN: optionalString,
+    // Development/E2E only: the console email adapter also appends messages to this file.
+    EMAIL_CAPTURE_FILE: optionalString,
   })
   .superRefine((env, ctx) => {
     const need = (cond: boolean, key: keyof typeof env, why: string) => {
@@ -37,6 +39,12 @@ export const serverEnvSchema = publicEnvSchema
         ctx.addIssue({ code: 'custom', path: [key], message: `Required when ${why}` });
     };
     need(env.EMAIL_PROVIDER === 'resend', 'RESEND_API_KEY', 'EMAIL_PROVIDER=resend');
+    if (env.EMAIL_CAPTURE_FILE && env.EMAIL_PROVIDER !== 'console')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_CAPTURE_FILE'],
+        message: 'Only allowed with EMAIL_PROVIDER=console',
+      });
     need(env.PAYMENTS_PROVIDER === 'stripe', 'STRIPE_SECRET_KEY', 'PAYMENTS_PROVIDER=stripe');
     need(env.PAYMENTS_PROVIDER === 'stripe', 'STRIPE_WEBHOOK_SECRET', 'PAYMENTS_PROVIDER=stripe');
     need(
