@@ -780,6 +780,7 @@ export type Database = {
           number: string;
           proposal_id: string | null;
           sent_at: string | null;
+          signed_pdf_file_id: string | null;
           signed_pdf_path: string | null;
           status: Database['public']['Enums']['contract_status'];
           updated_at: string;
@@ -797,6 +798,7 @@ export type Database = {
           number: string;
           proposal_id?: string | null;
           sent_at?: string | null;
+          signed_pdf_file_id?: string | null;
           signed_pdf_path?: string | null;
           status?: Database['public']['Enums']['contract_status'];
           updated_at?: string;
@@ -813,6 +815,7 @@ export type Database = {
           number?: string;
           proposal_id?: string | null;
           sent_at?: string | null;
+          signed_pdf_file_id?: string | null;
           signed_pdf_path?: string | null;
           status?: Database['public']['Enums']['contract_status'];
           updated_at?: string;
@@ -831,6 +834,13 @@ export type Database = {
             columns: ['proposal_id'];
             isOneToOne: false;
             referencedRelation: 'proposals';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contracts_signed_pdf_file_id_fkey';
+            columns: ['signed_pdf_file_id'];
+            isOneToOne: false;
+            referencedRelation: 'files';
             referencedColumns: ['id'];
           },
           {
@@ -1147,6 +1157,7 @@ export type Database = {
           sha256: string | null;
           size_bytes: number;
           storage_path: string;
+          task_id: string | null;
           updated_at: string;
           uploaded_by: string | null;
           uploaded_by_kind: Database['public']['Enums']['actor_kind'];
@@ -1165,6 +1176,7 @@ export type Database = {
           sha256?: string | null;
           size_bytes: number;
           storage_path: string;
+          task_id?: string | null;
           updated_at?: string;
           uploaded_by?: string | null;
           uploaded_by_kind?: Database['public']['Enums']['actor_kind'];
@@ -1182,6 +1194,7 @@ export type Database = {
           sha256?: string | null;
           size_bytes?: number;
           storage_path?: string;
+          task_id?: string | null;
           updated_at?: string;
           uploaded_by?: string | null;
           uploaded_by_kind?: Database['public']['Enums']['actor_kind'];
@@ -1201,6 +1214,13 @@ export type Database = {
             columns: ['project_id'];
             isOneToOne: false;
             referencedRelation: 'projects';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'files_task_id_fkey';
+            columns: ['task_id'];
+            isOneToOne: false;
+            referencedRelation: 'tasks';
             referencedColumns: ['id'];
           },
           {
@@ -2505,6 +2525,7 @@ export type Database = {
         Row: {
           accepted_at: string | null;
           client_id: string;
+          client_status_on_accept: Database['public']['Enums']['client_status'] | null;
           created_at: string;
           created_by: string | null;
           currency: string;
@@ -2512,6 +2533,7 @@ export type Database = {
           exclusions_md: string;
           id: string;
           number: string;
+          project_template_id: string | null;
           revision_limit: number;
           scope_md: string;
           sent_at: string | null;
@@ -2532,6 +2554,7 @@ export type Database = {
         Insert: {
           accepted_at?: string | null;
           client_id: string;
+          client_status_on_accept?: Database['public']['Enums']['client_status'] | null;
           created_at?: string;
           created_by?: string | null;
           currency?: string;
@@ -2539,6 +2562,7 @@ export type Database = {
           exclusions_md?: string;
           id?: string;
           number: string;
+          project_template_id?: string | null;
           revision_limit?: number;
           scope_md?: string;
           sent_at?: string | null;
@@ -2558,6 +2582,7 @@ export type Database = {
         Update: {
           accepted_at?: string | null;
           client_id?: string;
+          client_status_on_accept?: Database['public']['Enums']['client_status'] | null;
           created_at?: string;
           created_by?: string | null;
           currency?: string;
@@ -2565,6 +2590,7 @@ export type Database = {
           exclusions_md?: string;
           id?: string;
           number?: string;
+          project_template_id?: string | null;
           revision_limit?: number;
           scope_md?: string;
           sent_at?: string | null;
@@ -2587,6 +2613,13 @@ export type Database = {
             columns: ['client_id'];
             isOneToOne: false;
             referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'proposals_project_template_id_fkey';
+            columns: ['project_template_id'];
+            isOneToOne: false;
+            referencedRelation: 'project_templates';
             referencedColumns: ['id'];
           },
           {
@@ -2870,6 +2903,7 @@ export type Database = {
       tasks: {
         Row: {
           assignee_id: string | null;
+          checklist: NonNullable<Json>;
           client_id: string;
           completed_at: string | null;
           created_at: string;
@@ -2892,6 +2926,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           assignee_id?: string | null;
+          checklist?: NonNullable<Json>;
           client_id: string;
           completed_at?: string | null;
           created_at?: string;
@@ -2913,6 +2948,7 @@ export type Database = {
         };
         Update: {
           assignee_id?: string | null;
+          checklist?: NonNullable<Json>;
           client_id?: string;
           completed_at?: string | null;
           created_at?: string;
@@ -3093,7 +3129,13 @@ export type Database = {
     };
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string };
+      accept_proposal: { Args: { p_proposal: string }; Returns: string };
       apply_checklist_template: { Args: { p_client: string; p_template: string }; Returns: string };
+      attach_contract_pdf: { Args: { p_contract: string; p_file: string }; Returns: undefined };
+      create_project_from_template: {
+        Args: { p_client: string; p_name: string; p_start: string; p_template: string };
+        Returns: string;
+      };
       create_workspace: {
         Args: { p_currency: string; p_name: string; p_slug: string; p_timezone: string };
         Returns: string;
@@ -3109,15 +3151,35 @@ export type Database = {
           workspace_name: string;
         }[];
       };
+      mark_proposal_viewed: { Args: { p_proposal: string }; Returns: undefined };
       publish_form_version: { Args: { p_fields: Json; p_form: string }; Returns: number };
       remove_member: {
         Args: { p_reassign_to?: string; p_user: string; p_workspace: string };
+        Returns: undefined;
+      };
+      review_deliverable: {
+        Args: {
+          p_decision: Database['public']['Enums']['qc_decision'];
+          p_deliverable: string;
+          p_notes: string;
+        };
         Returns: undefined;
       };
       save_form_response: {
         Args: { p_answers: Json; p_response: string; p_submit: boolean };
         Returns: Database['public']['Enums']['form_response_status'];
       };
+      sign_contract: {
+        Args: {
+          p_consent: string;
+          p_contract: string;
+          p_ip: string;
+          p_name: string;
+          p_user_agent: string;
+        };
+        Returns: string;
+      };
+      signing_consent_text: { Args: { p_contract: string }; Returns: string };
       transfer_ownership: {
         Args: { p_new_owner: string; p_workspace: string };
         Returns: undefined;
