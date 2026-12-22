@@ -1,0 +1,57 @@
+/*
+ * One Two One design tokens (docs/DESIGN-SYSTEM.md).
+ * Base palette: Radix Colors dark scales (slate, violet, iris, jade, amber, tomato, sky)
+ * from D:\designhub\04-Colors\Radix-Colors, on a custom navy background.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Navy surfaces (custom) */
+  --bg-base: #070b1a;
+  --bg-raised: #0c1228;
+  --bg-panel: rgb(17 24 52 / 0.62);
+  --bg-panel-solid: #111834;
+  --bg-hover: rgb(124 102 217 / 0.08);
+  --bg-selected: rgb(124 102 217 / 0.16);
+
+  /* Borders */
+  --border-subtle: rgb(186 167 255 / 0.1);
+  --border-strong: rgb(186 167 255 / 0.22);
+
+  /* Text (Radix slate dark) */
+  --text-primary: #edeef0;
+  --text-secondary: #b0b4ba;
+  --text-muted: #8b909a;
+
+  /* Brand (Radix violet / iris dark) */
+  --accent: #6e56cf;
+  --accent-hover: #7d66d9;
+  --accent-text: #baa7ff;
+  --accent-soft: #291f43;
+  --link: #b1a9ff;
+  --focus-ring: #baa7ff;
+
+  /* Status: step 11 for text, step 3 for background */
+  --success: #1fd8a4;
+  --success-bg: #0f2e22;
+  --warning: #ffca16;
+  --warning-bg: #302008;
+  --danger: #ff977d;
+  --danger-bg: #391714;
+  --danger-solid: #e54d2e;
+  --info: #75c7f0;
+  --info-bg: #112840;
+
+  /* Glow: focus + primary action only */
+  --glow-accent: 0 0 0 1px rgb(186 167 255 / 0.35), 0 0 24px -4px rgb(110 86 207 / 0.55);
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Motion (Open-Props ease-out-3) */
+  --ease-out: cubic-bezier(0.25, 0, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+}
