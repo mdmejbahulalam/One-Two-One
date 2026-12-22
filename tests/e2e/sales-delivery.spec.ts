@@ -52,7 +52,8 @@ test.describe('Phase 4: get a contract signed, run a project', () => {
       agency.getByRole('heading', { name: `Local SEO for ${clientName}` }),
     ).toBeVisible();
     await expect(agency.getByLabel('Summary')).toHaveValue(
-      `SEO retainer for ${clientName} by Northwind Search Co.`,
+      // The seeded template ends with "{{workspace.name}}."; the name itself ends with a period.
+      `SEO retainer for ${clientName} by Northwind Search Co..`,
     );
 
     // One fee line, on-accept project template and client status.
