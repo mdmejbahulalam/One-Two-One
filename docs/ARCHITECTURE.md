@@ -157,7 +157,7 @@ Every page is rendered per request (the root layout reads headers), which nonces
 | RLS coverage  | `supabase/checks/rls_coverage.sql`       | CI + `pnpm db:check-rls`                                                       |
 | API isolation | Vitest integration (`tests/integration`) | CI against the local Supabase stack                                            |
 | E2E + a11y    | Playwright + axe (`tests/e2e`)           | CI (auth flows need the Supabase stack + Mailpit); auth pages also locally     |
-| Lighthouse    | `scripts/lighthouse-shell.ts`            | CI: accessibility ≥ 95 on the agency shell                                     |
+| Lighthouse    | `scripts/lighthouse-shell.mts`           | CI: accessibility ≥ 95 on the agency shell                                     |
 
 ## Dependencies (one line each)
 
