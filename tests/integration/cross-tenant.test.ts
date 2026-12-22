@@ -30,6 +30,10 @@ async function reachable(): Promise<boolean> {
 }
 
 const enabled = await reachable();
+// In CI the stack is always started first, so a skip there would hide a broken setup.
+if (!enabled && process.env.CI) {
+  throw new Error('Supabase API not reachable in CI: check the "Export Supabase env" step.');
+}
 const clients: SupabaseClient<Database>[] = [];
 
 async function signIn(email: string): Promise<SupabaseClient<Database>> {
