@@ -130,8 +130,9 @@ select tests.authenticate_as('admin@northwind.test');
 select is(tests.affected($$ update public.memberships set role = 'admin' where user_id = tests.user_id('mia@northwind.test') $$),
   1, 'an admin without MFA changes a role at AAL1');
 reset role;
-insert into auth.mfa_factors (user_id, factor_type, status)
-values (tests.user_id('admin@northwind.test'), 'totp', 'verified');
+-- Real auth.mfa_factors has no column defaults, so every NOT NULL column is given.
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
+values (gen_random_uuid(), tests.user_id('admin@northwind.test'), 'Test phone', 'totp', 'verified', now(), now());
 select tests.authenticate_as('admin@northwind.test');
 select is(tests.affected($$ update public.memberships set role = 'member' where user_id = tests.user_id('mia@northwind.test') $$),
   0, 'with MFA enrolled, a role change at AAL1 affects nothing');

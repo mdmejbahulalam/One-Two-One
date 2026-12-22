@@ -76,13 +76,14 @@ create table if not exists auth.users (
 
 -- MFA factors (subset of GoTrue's table: what app.has_verified_mfa reads).
 create table if not exists auth.mfa_factors (
-  id uuid primary key default gen_random_uuid(),
+  -- Mirrors GoTrue: no defaults, so tests must supply every column like on real Supabase.
+  id uuid primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
   friendly_name text,
-  factor_type text not null default 'totp',
-  status text not null default 'unverified',
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  factor_type text not null check (factor_type in ('totp', 'webauthn', 'phone')),
+  status text not null check (status in ('unverified', 'verified')),
+  created_at timestamptz not null,
+  updated_at timestamptz not null
 );
 
 create table if not exists auth.identities (
