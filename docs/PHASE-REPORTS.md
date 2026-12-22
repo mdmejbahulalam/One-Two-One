@@ -254,6 +254,7 @@ Assumptions made this phase:
 
 Security notes (new policies, service-role uses, new audit events):
 
+- Migrations `0019_phase4_sales_delivery.sql` and `0020_import_clients_set_based.sql` are in the repo and CI; they are not applied to the hosted Supabase project yet (that needs your go-ahead).
 - Migration `0019_phase4_sales_delivery.sql`: computed line amounts and subtotals; proposal guard (currency from the workspace, content frozen after draft, status machine, owner/admin-only status changes); definer RPCs `mark_proposal_viewed`, `accept_proposal`, `sign_contract`, `signing_consent_text`, `attach_contract_pdf`, `create_project_from_template` (each re-checks the caller's client access); invoker RPC `review_deliverable`. No new tables or policies (133). New pgTAP file `090_sales_delivery_test.sql` (65 assertions): locked contracts cannot change, signatures are immutable, portal users cannot see internal tasks, deliverables cannot be shared before QC, members cannot send, numbering.
 - No new service-role use. Portal links reuse the invitation module (already on the allow-list).
 - New audit events: `contract.signed`, `contract.countersigned`. Proposal sent/accepted and project creation are on the client timeline.
@@ -264,11 +265,11 @@ Bugs found and fixed this phase:
 - Proposal numbers: the insert sent `number: 'pending'`, but the numbering trigger only fills null numbers, so every second proposal in a workspace hit the unique constraint. Fixed; pgTAP now checks two inserts get distinct `PRO-` numbers.
 - `text-base` colour: the page-background token was named `--color-base`, so Tailwind compiled `.text-base` to `color: var(--bg-base)` (text in the page colour) instead of the 14px size. Renamed to `--color-canvas` / `bg-canvas`; a unit test stops colour and font-size token names from colliding again.
 - Kanban cards were the drag button and contained the task link (nested controls). Cards now drag by a handle.
-- Test isolation: the 500-row import holds its workspace's plan-limit lock for the whole transaction and stalled uploads in parallel tests; it now runs in the Bluepeak workspace.
+- Client CSV import (Phase 3) was too slow: one RLS-checked duplicate query per row (quadratic) and four statements per row. 444 rows took ~4 s on an idle machine and sometimes hit the 8 s statement timeout in CI (SQLSTATE 57014); the documented 2,000 rows could never finish. Migration `0020_import_clients_set_based.sql` keeps the same rules and one transaction but reads existing websites/emails once and writes in three set-based statements: 2,000 rows in ~2.6 s.
+- Test isolation: the import holds its workspace's plan-limit lock for the whole transaction and stalled uploads in parallel tests; the import test now runs in the Bluepeak workspace.
 
 Known issues / risks:
 
-- Three CI runs logged one database statement timeout (SQLSTATE 57014) from a server action that no test step depended on; the final run had none. The E2E now asserts that "viewed" is recorded before accepting, the likeliest candidate, so a repeat will fail visibly.
 - A direct API caller can misstate their own IP/user agent on a signature (their user, email and server time are still recorded). A client could replace their own PDF within 15 minutes; the database evidence stays authoritative and admins can re-create it.
 - Non-Latin-1 characters print as "?" in PDFs (web view unaffected).
 

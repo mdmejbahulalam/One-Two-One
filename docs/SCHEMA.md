@@ -271,3 +271,11 @@ and `proposals.client_status_on_accept` (`onboarding` | `active`), `contracts.si
 | `sign_contract(p_contract, p_name, p_consent, p_ip, p_user_agent) → signature id` | definer RPC | Client signs a `sent` contract → `signed`, `locked_at`; owner/admin countersign a signed one once (AAL2 when MFA is enrolled). Name 2–200 chars, consent must match exactly; time is the server's; email from `auth.users`; activity + audit row.                                                                                |
 | `attach_contract_pdf(p_contract, p_file)`                                         | definer RPC | Links the rendered PDF: the signer within 15 minutes, or owner/admin; the file must be a client-visible PDF of the same client uploaded by the caller.                                                                                                                                                                           |
 | `review_deliverable(p_deliverable, p_decision, p_notes)`                          | invoker RPC | QC by a team member who is not the author: pass → `qc_passed`, fail (notes required) → `draft`; writes `deliverable_reviews`. Sharing requires `qc_passed` (`deliverable_transition`).                                                                                                                                           |
+
+## Import performance — `0020_import_clients_set_based.sql`
+
+`app.import_clients` keeps the same rules and result, still in one transaction with the
+caller's RLS, but reads existing websites and emails once, decides each row in memory in
+file order, then writes clients, contacts and decision makers in three set-based
+statements. 2,000 rows take about 2.6 s locally, well within the 8 s statement timeout
+(the per-row version needed about 4 s for 444 rows).
