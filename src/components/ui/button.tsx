@@ -40,17 +40,25 @@ export function Button({
   type,
   ...props
 }: ButtonProps) {
-  const Comp = asChild ? Slot.Root : 'button';
+  const classes = cn(buttonVariants({ variant, size }), className);
+  if (asChild) {
+    // Slot needs exactly one element child: no spinner sibling (not even a null one).
+    return (
+      <Slot.Root className={classes} aria-busy={loading || undefined} {...props}>
+        {children}
+      </Slot.Root>
+    );
+  }
   return (
-    <Comp
-      className={cn(buttonVariants({ variant, size }), className)}
-      disabled={asChild ? undefined : disabled || loading}
+    <button
+      className={classes}
+      disabled={disabled || loading}
       aria-busy={loading || undefined}
-      type={asChild ? undefined : (type ?? 'button')}
+      type={type ?? 'button'}
       {...props}
     >
-      {loading && !asChild ? <Loader2 className="animate-spin" aria-hidden /> : null}
-      {asChild ? children : <>{children}</>}
-    </Comp>
+      {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
+      {children}
+    </button>
   );
 }
