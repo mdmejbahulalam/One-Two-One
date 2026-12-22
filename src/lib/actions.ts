@@ -11,7 +11,7 @@ import {
 } from '@/lib/errors';
 
 /** Form state used with React's useActionState. */
-export type FormState<T = undefined> = ActionResult<T> | null;
+export type FormState<T = unknown> = ActionResult<T> | null;
 
 /** Flattens a Zod error into `{ field: [messages] }` for the form. */
 export function fieldErrorsOf(error: z.ZodError): FieldErrors {
@@ -28,7 +28,7 @@ export function parseInput<S extends z.ZodType>(
   schema: S,
   input: FormData | Record<string, unknown>,
 ): z.infer<S> {
-  const raw = input instanceof FormData ? Object.fromEntries(input.entries()) : input;
+  const raw = input instanceof FormData ? formDataToObject(input) : input;
   const result = schema.safeParse(raw);
   if (!result.success) throw new AppError('VALIDATION', undefined, fieldErrorsOf(result.error));
   return result.data;
@@ -48,4 +48,13 @@ export async function runAction<T>(body: () => Promise<T>): Promise<ActionResult
     if (error.code === 'INTERNAL') console.error('[action] unexpected error', err);
     return fail(error.code, error.message, error.fieldErrors);
   }
+}
+
+/** FormData to a plain object, dropping React's progressive-enhancement fields ($ACTION_*). */
+export function formDataToObject(form: FormData): Record<string, FormDataEntryValue> {
+  const out: Record<string, FormDataEntryValue> = {};
+  for (const [key, value] of form.entries()) {
+    if (!key.startsWith('$ACTION')) out[key] = value;
+  }
+  return out;
 }
