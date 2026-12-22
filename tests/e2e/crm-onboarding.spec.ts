@@ -134,7 +134,7 @@ test.describe('Phase 3: add a client and collect intake', () => {
     expect([435, 0]).toContain(created);
     await page.getByRole('link', { name: 'View clients' }).click();
     await page.getByLabel('Search clients').fill('Fixture Client 25');
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Fixture Client 25', exact: true })).toBeVisible();
   });
 });
