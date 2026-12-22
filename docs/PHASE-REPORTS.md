@@ -147,3 +147,42 @@ GitHub Actions run #3 (`a3b28b1`) is green on `main`. It runs every step of the 
 - build, then the Playwright and axe tests
 
 Run #1 failed because the Next route types (`LayoutProps`) are generated into the ignored `.next/` folder. `typecheck` now runs `next typegen` first. **Phase 1 exit gate: passed.**
+
+## Phase 2 — Auth, workspaces, team, design system, shell — 2026-12-23
+
+Commands run: typecheck ✅ / lint ✅ / format:check ✅ / unit ✅ 87/87 / pgTAP ✅ 1,159 assertions (local shim + real `supabase test db` in CI) / RLS coverage ✅ / integration ✅ 10 (+1 skipped) / build ✅ / e2e ✅ 11/11 in CI / Lighthouse accessibility ✅ 100 on `/app/northwind/dashboard` and `/app/northwind/settings/team`. CI run #9 green.
+
+What works (user-visible):
+
+- Sign up with email + password → confirm via email (PKCE `/auth/callback`) → create a workspace (name, address, time zone, currency) → dashboard. Sign in/out, password reset, TOTP two-factor (enrol, challenge, remove).
+- Invitations: hashed 32-byte token, 7-day expiry, single use, works for new and existing accounts, seat limit enforced, resend replaces the previous invite, withdraw.
+- Team: role change, member removal with reassignment, ownership transfer (owner only, type-to-confirm, AAL2 when MFA is enrolled). Workspace setting "Require 2FA".
+- Settings → General, Branding (logo png/svg/webp ≤ 1 MB, SVG checked, metadata stripped; brand colour with contrast ratios), Team, Security. Members get 404.
+- Agency shell: sidebar 240/56 px (remembered), mobile sheet, workspace switcher, ⌘K palette, account menu; no bell. Every sidebar link returns 200 (E2E-checked).
+- All §8.5 components plus a dev-only gallery at `/app/[ws]/_dev/ui` (404 in production).
+- Per-request nonce CSP, rate limits on sign-in/sign-up/reset/invite/upload, audit of sign-in, failed sign-in, sign-out, MFA changes, workspace settings, ownership transfer, and (DB triggers) member/invitation changes.
+
+What is missing / deferred (and why):
+
+- Portal magic-link sign-in → Phase 5 with the portal.
+- Security page session list: Supabase Auth has no per-user session listing.
+- Billing (plan upgrade UI) → Phase 7; a new workspace is on Free (1 seat), so inviting needs a plan change.
+
+Assumptions made this phase:
+
+- See `docs/ASSUMPTIONS.md` [P2] (21 entries): RPC-based invitations, the two extra service-role uses, trigger-based team audit, `style-src 'unsafe-inline'`, the `/auth/callback` GET exception, 404 for members on Settings, Free = 1 seat in E2E, native DatePicker, gallery placement and others.
+
+Security notes (new policies, service-role uses, new audit events):
+
+- Migration `0017_phase2_team.sql`: `create_workspace`, `invitation_preview` (only function granted to `anon`), `accept_invitation`, `remove_member`, `transfer_ownership`; guard triggers on workspaces and invitations; `app.aal_ok()` on role changes; memberships lose their DELETE policy (RPC only); private `branding` bucket with 3 policies (135 policies total).
+- Service role additionally in `src/lib/audit.ts` and the Postgres rate limiter (server-only tables); ESLint allow-list updated, invitations removed from it.
+- `<Button asChild>` crash on the invite page was found by CI E2E and fixed, with a regression test.
+
+Known issues / risks:
+
+- auth-js logs a "getSession user object could be insecure" warning from MFA assurance checks; identity is always validated with `getUser`/`getClaims`.
+- Auth E2E and Lighthouse only run in CI (no Docker locally); auth-page axe/CSP tests also run locally.
+
+Next phase starts with:
+
+- Phase 3: clients, contacts, CRM pipeline, onboarding intake.
