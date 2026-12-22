@@ -185,7 +185,12 @@ export function ImportWizard({ slug, currency, maxRows, importRows }: Props) {
             {validRows.length} ready to import · {result.errors.length} with errors (not imported)
           </p>
           {result.errors.length > 0 ? (
-            <div className="max-h-80 overflow-auto rounded-lg border border-border-subtle">
+            <div
+              role="region"
+              aria-label="Rows with errors"
+              tabIndex={0}
+              className="max-h-80 overflow-auto rounded-lg border border-border-subtle"
+            >
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Rows with errors</caption>
                 <thead className="sticky top-0 bg-raised">
@@ -210,7 +215,12 @@ export function ImportWizard({ slug, currency, maxRows, importRows }: Props) {
             </div>
           ) : null}
           {validRows.length > 0 ? (
-            <div className="max-h-80 overflow-auto rounded-lg border border-border-subtle">
+            <div
+              role="region"
+              aria-label="First rows to import"
+              tabIndex={0}
+              className="max-h-80 overflow-auto rounded-lg border border-border-subtle"
+            >
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">First rows to import</caption>
                 <thead className="sticky top-0 bg-raised">
