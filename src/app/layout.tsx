@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import { Toaster } from '@/components/ui/toast';
 import { geist, geistMono } from './fonts';
 import '@/styles/globals.css';
 
@@ -19,6 +20,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
           Skip to content
         </a>
         {children}
+        <Toaster />
       </body>
     </html>
   );

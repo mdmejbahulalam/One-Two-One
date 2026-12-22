@@ -1,0 +1,32 @@
+import { hasRole, type MemberRole } from '@/lib/auth/roles';
+
+export type NavIcon = 'home' | 'settings';
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: NavIcon;
+}
+
+/**
+ * Sidebar entries. Only modules that exist are listed (no dead links); each later
+ * phase adds its own entry here.
+ */
+export function navItems(slug: string, role: MemberRole): NavItem[] {
+  const base = `/app/${slug}`;
+  const items: NavItem[] = [{ label: 'Home', href: `${base}/dashboard`, icon: 'home' }];
+  if (hasRole(role, ['owner', 'admin'])) {
+    items.push({ label: 'Settings', href: `${base}/settings/general`, icon: 'settings' });
+  }
+  return items;
+}
+
+export function settingsTabs(slug: string): { label: string; href: string }[] {
+  const base = `/app/${slug}/settings`;
+  return [
+    { label: 'General', href: `${base}/general` },
+    { label: 'Branding', href: `${base}/branding` },
+    { label: 'Team', href: `${base}/team` },
+    { label: 'Security', href: `${base}/security` },
+  ];
+}

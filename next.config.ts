@@ -16,6 +16,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    // Logo uploads are up to 1 MB of file plus multipart overhead (default limit is 1 MB).
+    serverActions: { bodySizeLimit: '2mb' },
+  },
   turbopack: {
     rules: {
       '*.css': {
