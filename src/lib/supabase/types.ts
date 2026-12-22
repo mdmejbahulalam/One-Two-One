@@ -3092,7 +3092,28 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      accept_invitation: { Args: { p_token: string }; Returns: string };
+      create_workspace: {
+        Args: { p_currency: string; p_name: string; p_slug: string; p_timezone: string };
+        Returns: string;
+      };
+      invitation_preview: {
+        Args: { p_token: string };
+        Returns: {
+          email: string;
+          role: Database['public']['Enums']['member_role'];
+          status: string;
+          workspace_name: string;
+        }[];
+      };
+      remove_member: {
+        Args: { p_reassign_to?: string; p_user: string; p_workspace: string };
+        Returns: undefined;
+      };
+      transfer_ownership: {
+        Args: { p_new_owner: string; p_workspace: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       activity_kind: 'note' | 'call' | 'email' | 'meeting' | 'status_change' | 'system';

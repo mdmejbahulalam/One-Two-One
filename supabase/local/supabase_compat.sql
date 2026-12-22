@@ -74,6 +74,17 @@ create table if not exists auth.users (
   is_anonymous boolean not null default false
 );
 
+-- MFA factors (subset of GoTrue's table: what app.has_verified_mfa reads).
+create table if not exists auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  friendly_name text,
+  factor_type text not null default 'totp',
+  status text not null default 'unverified',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists auth.identities (
   id uuid primary key default gen_random_uuid(),
   provider_id text not null,
@@ -91,8 +102,8 @@ create or replace function auth.uid() returns uuid
 language sql stable as $$
   select nullif(
     coalesce(
-      current_setting('request.jwt.claim.sub', true),
-      (current_setting('request.jwt.claims', true)::jsonb ->> 'sub')
+      nullif(current_setting('request.jwt.claim.sub', true), ''),
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
     ), ''
   )::uuid
 $$;
@@ -101,8 +112,8 @@ create or replace function auth.role() returns text
 language sql stable as $$
   select nullif(
     coalesce(
-      current_setting('request.jwt.claim.role', true),
-      (current_setting('request.jwt.claims', true)::jsonb ->> 'role')
+      nullif(current_setting('request.jwt.claim.role', true), ''),
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')
     ), ''
   )::text
 $$;
