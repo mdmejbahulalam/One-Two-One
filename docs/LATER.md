@@ -10,3 +10,5 @@ Seams are designed in; no code is built for these yet. TODOs live only in this f
 - **Renewal, feedback, referral tools; white-labelling** — `workspaces.custom_domain` column reserved (nullable, unused).
 - **Orphaned storage objects** — if a `files` row cannot be written after an upload (for example the plan's storage limit), the object may stay in the bucket; a cleanup job compares bucket paths with `files.storage_path`.
 - **Server-side pagination for very large client lists** — the list loads up to 2,000 clients; beyond that, page and sort in SQL.
+- **Unicode font in signed PDFs** — embed a font (for example Noto Sans) so non-Latin-1 names print correctly; the web view already does.
+- **Proposal versions and e-mail reminders** — keep a history of sent versions and remind clients about unsigned contracts.

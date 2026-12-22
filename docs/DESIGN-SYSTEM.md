@@ -52,12 +52,16 @@ Changes made by the contrast gate (also in [ASSUMPTIONS.md](ASSUMPTIONS.md)):
 
 Badges always show **text + colour + icon**, never colour alone.
 
-| Domain        | Value → token                                                                       |
-| ------------- | ----------------------------------------------------------------------------------- |
-| Client        | Lead → info, Onboarding → accent, Active → success, Paused → warning, Ended → muted |
-| Invoice       | Draft → muted, Sent → info, Partial → warning, Paid → success, Overdue → danger     |
-| Task priority | Low → muted, Medium → info, High → warning, Urgent → danger                         |
-| Approval      | Pending → warning, Approved → success, Rejected → danger                            |
+| Domain        | Value → token                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Client        | Lead → info, Onboarding → accent, Active → success, Paused → warning, Ended → muted                      |
+| Invoice       | Draft → muted, Sent → info, Partial → warning, Paid → success, Overdue → danger                          |
+| Task priority | Low → muted, Medium → info, High → warning, Urgent → danger                                              |
+| Approval      | Pending → warning, Approved → success, Rejected → danger                                                 |
+| Proposal      | Draft → muted, Sent/Viewed → info, Accepted → success, Declined → danger, Expired → muted                |
+| Task status   | To do → muted, In progress → info, In review → accent, Blocked → danger, Done → success                  |
+| Deliverable   | Draft → muted, Waiting for QC → warning, QC passed → success, Shared → info, Changes requested → warning |
+| Project       | Planned → muted, Active → success, On hold → warning, Completed → info, Cancelled → muted                |
 
 ## Contrast results
 
@@ -185,3 +189,8 @@ account menu. Sidebar entries come from `nav.ts` and only list modules that exis
 `PageTabs` (`src/components/shell/page-tabs.tsx`) is the link-based tab bar used by Settings,
 the client hub and Onboarding (`aria-current="page"` on the active tab). Reordering in the
 form and checklist builders uses Move up / Move down buttons with a polite live region.
+The Kanban board also moves a focused card to the next or previous column with Alt + → / ←
+(announced in a live region) and its scroll area is a focusable, labelled region.
+Sales components (`src/components/sales`): `ProposalDocument` (shared by editor preview,
+portal and contract), `ItemsEditor` (fee lines with live totals), `ContractView` (snapshot +
+signature evidence) and `SignForm` (typed name + consent checkbox).

@@ -122,6 +122,25 @@ Each run writes a `jobs_runs` row (idempotency + monitoring) and processes in ba
    (RLS decides) and returns a **5-minute signed URL**. The storage SELECT policy also
    requires a visible `files` row, so guessing a path does not help.
 
+## Proposals, contracts and signatures
+
+- A proposal is edited as a draft (sections in Markdown, fee lines as quantity × unit price
+  in minor units, currency from the workspace). Template variables `{{client.name}}`,
+  `{{workspace.name}}`, `{{today}}` are replaced when the proposal is created
+  (`lib/proposals/render.ts`, values HTML-escaped). Markdown is rendered by our own small
+  parser (`lib/markdown.ts`) into React elements — never `dangerouslySetInnerHTML`.
+- Sending emails the contact a one-time portal link (`features/portal/invite.ts`). The
+  portal page records "viewed" with a POST action from an effect, never on GET.
+- Accepting (`accept_proposal`) freezes a snapshot of the proposal into a contract and
+  stores `sha256(body_snapshot::text)`; the hash is computed in SQL so the stored text and
+  the hash cannot disagree. A trigger blocks changes to locked contracts.
+- Signing (`sign_contract`) stores the typed name, the exact consent text, server time,
+  the first `x-forwarded-for` hop and the user agent in append-only `signatures`.
+- The signed PDF (`features/contracts/pdf.tsx`, `@react-pdf/renderer`) is rendered on the
+  server right after signing, with a certificate page (signer, email, time in UTC and the
+  workspace time zone, IP, hash), uploaded as a client-visible file and linked with
+  `attach_contract_pdf`. Owners and admins can re-create it.
+
 ## Security headers
 
 Static headers (HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`,

@@ -61,3 +61,17 @@ One line each, with the phase in which the assumption was made.
 - [P3] Upload types are decided from magic bytes; the extension only tells zip from Office files and CSV from TXT. SVG is refused for client files (it can carry script). Metadata is stripped from JPEG (APP1/APP13/COM), PNG and WebP.
 - [P3] The E2E fixture moves Northwind to the Agency plan (Pro allows 25 clients; the 500-row import would exceed it), like the Phase 2 test does for seats.
 - [P3] Clients past the 30-day restore window stay listed in Trash with 0 days left until the `purge` cron job (Phase 6 jobs) hard-deletes them and their files.
+- [P4] The contract snapshot and its SHA-256 are produced in SQL from the database rows (`app.proposal_snapshot`, `sha256(jsonb::text)`), so stored text and hash always match. pgTAP checks the hash; the TypeScript tests cover the hash format and the certificate rows.
+- [P4] The consent sentence is owned by the database (`app.consent_text`) and must match exactly when signing; the page shows the same text it gets from `signing_consent_text`.
+- [P4] IP (first `x-forwarded-for` hop) and user agent are passed by our server action. Someone calling the RPC directly with their own session could misstate their own IP/UA; the signature still records their authenticated user, email, name and server time.
+- [P4] The signed PDF is rendered and uploaded as the signer right after signing and linked by `attach_contract_pdf` (signer within 15 minutes, or owner/admin). The database evidence is authoritative; owners/admins can re-create the PDF from it at any time.
+- [P4] The PDF uses the built-in Helvetica font, so characters outside Latin-1 print as "?" in the PDF (the web view is unaffected). Embedding a Unicode font is in LATER.
+- [P4] Markdown is a small built-in subset (headings 1–3, paragraphs, bullet and numbered lists, bold, italic) rendered to React elements; no new dependency and no raw HTML.
+- [P4] The proposal subtotal includes recurring lines (first period); the document shows one-time and per-interval totals separately.
+- [P4] Accepting and signing are two steps: accepting creates the contract from the snapshot, then the client signs it on the contract page.
+- [P4] A project created on acceptance starts today (workspace date of the server), is created as the proposal's author, and the client status changes only from Lead or Onboarding.
+- [P4] Members may write proposal drafts for assigned clients; only owners/admins send, move back to draft, or mark declined/expired (enforced by the database).
+- [P4] The portal pages for proposals and contracts are a Phase 4 slice; the rest of the portal is Phase 5. Shared deliverables appear in the portal in Phase 5; sharing now marks the deliverable shared and its file client-visible.
+- [P4] Deliverable files are uploaded team-only and become client-visible when shared. A failed QC review returns the deliverable to Draft with the notes shown to the author.
+- [P4] Kanban moves by keyboard use dnd-kit's Space + arrows and an Alt + ←/→ shortcut to change column, because dnd-kit's keyboard drop across columns is not reliable with screen readers.
+- [P4] Task "visibility" decides whether a task shows in the portal (Phase 5); task comments have their own visibility.

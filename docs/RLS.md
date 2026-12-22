@@ -1076,12 +1076,17 @@ using (((bucket_id = 'files'::text) AND (EXISTS ( SELECT 1 FROM files f WHERE (f
 
 ## How this is tested
 
-`supabase/tests/rls/*.sql` (pgTAP, 1,205 assertions) impersonates every seed user with
+`supabase/tests/rls/*.sql` (pgTAP, 1,269 assertions) impersonates every seed user with
 `set local role authenticated` + `request.jwt.claims`, and for every table checks:
 cross-tenant select/insert/update/delete see or affect 0 rows; members see only assigned
 clients and no financial rows; portal users see only their client and no internal rows;
 append-only tables reject UPDATE/DELETE even for the owner; storage objects follow the
 same rules. `070_team_test.sql` covers workspace creation, invitations (seat limit,
 anonymous preview, acceptance), member removal with reassignment, MFA step-up for role
-changes, ownership transfer and the branding bucket. `tests/integration/cross-tenant.test.ts` repeats the cross-tenant checks over
+changes, ownership transfer and the branding bucket. `090_sales_delivery_test.sql` covers
+proposal totals and the status machine (members cannot send), view/accept only by the
+client, the snapshot hash, signing (consent text, locked contract cannot change, signatures
+are immutable, countersign once), PDF attachment rules, project creation from templates,
+portal users not seeing internal tasks, and deliverables that cannot be shared before a
+non-author passes QC. `tests/integration/cross-tenant.test.ts` repeats the cross-tenant checks over
 the real Supabase API with signed-in seed users.
