@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, invitationEmail } from './templates';
+import { escapeHtml, intakeEmail, invitationEmail } from './templates';
 
 describe('email templates', () => {
   it('escapes HTML', () => {
@@ -20,5 +20,20 @@ describe('email templates', () => {
     expect(msg.html).not.toContain('<script>');
     expect(msg.text).toContain('http://localhost:3000/invite/abc');
     expect(msg.subject).toBe('Mia invited you to <script>x</script> Agency');
+  });
+});
+
+describe('intakeEmail', () => {
+  it('escapes names and keeps the link', () => {
+    const m = intakeEmail({
+      to: 'a@b.test',
+      contactName: '<b>Ava</b>',
+      workspaceName: 'North & Co',
+      formName: 'Intake',
+      url: 'http://localhost:3000/auth/confirm?token_hash=x',
+    });
+    expect(m.html).toContain('&lt;b&gt;Ava&lt;/b&gt;');
+    expect(m.html).toContain('North &amp; Co');
+    expect(m.text).toContain('http://localhost:3000/auth/confirm?token_hash=x');
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ClipboardList,
   Check,
   ChevronsUpDown,
   Home,
@@ -12,6 +13,7 @@ import {
   Plus,
   Search,
   Settings,
+  Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -32,7 +34,12 @@ import { Tooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { NavIcon, NavItem } from './nav';
 
-const ICONS: Record<NavIcon, typeof Home> = { home: Home, settings: Settings };
+const ICONS: Record<NavIcon, typeof Home> = {
+  home: Home,
+  clients: Users,
+  onboarding: ClipboardList,
+  settings: Settings,
+};
 
 interface ShellProps {
   workspace: { name: string; slug: string };

@@ -4,10 +4,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
-export function SettingsTabs({ tabs }: { tabs: { label: string; href: string }[] }) {
+export function PageTabs({
+  tabs,
+  label,
+}: {
+  tabs: { label: string; href: string }[];
+  label: string;
+}) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Settings" className="flex gap-1 overflow-x-auto border-b border-border-subtle">
+    <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border-subtle">
       {tabs.map((t) => {
         const active = pathname === t.href;
         return (

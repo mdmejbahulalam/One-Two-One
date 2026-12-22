@@ -8,6 +8,7 @@ const PROTECTED = [
   /^\/app(\/|$)/,
   /^\/onboarding(\/|$)/,
   /^\/mfa(\/|$)/,
+  /^\/portal(\/|$)/,
   /^\/reset-password\/update(\/|$)/,
 ];
 /** Auth pages a signed-in user has no reason to see. */

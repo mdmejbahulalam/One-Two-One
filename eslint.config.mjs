@@ -34,6 +34,8 @@ const eslintConfig = defineConfig([
       'src/app/api/cron/**',
       'src/app/api/webhooks/**',
       'src/features/workspace/data-rights/**',
+      // Portal invitations: create the contact's auth user and a one-time sign-in link.
+      'src/features/workspace/invitations/**',
       'src/lib/env.ts',
       'src/lib/env.test.ts',
       // Server-only tables with no user grants (append-only audit, rate-limit counters).

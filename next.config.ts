@@ -17,8 +17,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: {
-    // Logo uploads are up to 1 MB of file plus multipart overhead (default limit is 1 MB).
-    serverActions: { bodySizeLimit: '2mb' },
+    // Client files are up to 25 MB (DEFAULT_MAX_FILE_BYTES) plus multipart overhead; the
+    // default action limit is 1 MB. Each action still checks the file size itself.
+    serverActions: { bodySizeLimit: '26mb' },
+    // The proxy buffers request bodies (default 10 MB); match the upload limit so large
+    // uploads reach the action intact.
+    proxyClientMaxBodySize: '26mb',
   },
   turbopack: {
     rules: {

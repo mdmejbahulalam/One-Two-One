@@ -19,10 +19,12 @@ import {
   type ColumnDef,
   type RowData,
   type RowSelectionState,
+  type Updater,
+  type ColumnVisibilityState,
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Search } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 import { Checkbox } from './checkbox';
@@ -68,11 +70,43 @@ interface DataTableProps<T extends RowData> {
   selectable?: boolean;
   onSelectionChange?: (ids: string[]) => void;
   /** Rendered above the table when rows are selected (bulk actions). */
-  bulkActions?: (ids: string[]) => ReactNode;
+  bulkActions?: (ids: string[], clearSelection: () => void) => ReactNode;
+  /** Persist column visibility in this browser under this key. */
+  storageKey?: string;
+  /** Extra controls in the toolbar (for example server-side filters). */
+  toolbar?: ReactNode;
+  /** Hide the client-side filter box (when the page searches on the server). */
+  hideFilter?: boolean;
   empty?: ReactNode;
   /** Height of the scroll area; rows beyond it are virtualised. */
   maxHeight?: number;
   rowHeight?: number;
+}
+
+const VISIBILITY_EVENT = 'datatable-visibility';
+const EMPTY = '{}';
+
+function subscribeVisibility(callback: () => void): () => void {
+  window.addEventListener(VISIBILITY_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(VISIBILITY_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function parseVisibility(raw: string): ColumnVisibilityState {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      return Object.fromEntries(
+        Object.entries(value).filter((e): e is [string, boolean] => typeof e[1] === 'boolean'),
+      );
+    }
+  } catch {
+    // Corrupt value: fall back to defaults.
+  }
+  return {};
 }
 
 /**
@@ -91,8 +125,27 @@ export function DataTable<T extends RowData>({
   empty,
   maxHeight = 560,
   rowHeight = 44,
+  storageKey,
+  toolbar,
+  hideFilter,
 }: DataTableProps<T>) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [localVisibility, setLocalVisibility] = useState<ColumnVisibilityState>({});
+  const storedRaw = useSyncExternalStore(
+    subscribeVisibility,
+    () => (storageKey ? (window.localStorage.getItem(storageKey) ?? EMPTY) : EMPTY),
+    () => EMPTY,
+  );
+  const columnVisibility = storageKey ? parseVisibility(storedRaw) : localVisibility;
+  function onColumnVisibilityChange(updater: Updater<ColumnVisibilityState>) {
+    const next = typeof updater === 'function' ? updater(columnVisibility) : updater;
+    if (storageKey) {
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
+      window.dispatchEvent(new Event(VISIBILITY_EVENT));
+    } else {
+      setLocalVisibility(next);
+    }
+  }
   const [selectColumn] = useState<DataTableColumn<T>>(() => ({
     id: '_select',
     enableSorting: false,
@@ -134,8 +187,9 @@ export function DataTable<T extends RowData>({
     columns: allColumns,
     data,
     getRowId,
-    state: { rowSelection },
+    state: { rowSelection, columnVisibility },
     onRowSelectionChange: setRowSelection,
+    onColumnVisibilityChange,
     globalFilterFn: 'includesString',
     getColumnCanGlobalFilter: (column) => column.id !== '_select',
   });
@@ -164,25 +218,30 @@ export function DataTable<T extends RowData>({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full max-w-xs">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-fg-muted"
-            aria-hidden
-          />
-          <Input
-            aria-label={`Filter ${label}`}
-            placeholder={searchPlaceholder}
-            className="pl-8"
-            value={(table.state.globalFilter as string | undefined) ?? ''}
-            onChange={(e) => {
-              table.setGlobalFilter(e.target.value);
-            }}
-          />
-        </div>
+        {hideFilter ? null : (
+          <div className="relative w-full max-w-xs">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-fg-muted"
+              aria-hidden
+            />
+            <Input
+              aria-label={`Filter ${label}`}
+              placeholder={searchPlaceholder}
+              className="pl-8"
+              value={(table.state.globalFilter as string | undefined) ?? ''}
+              onChange={(e) => {
+                table.setGlobalFilter(e.target.value);
+              }}
+            />
+          </div>
+        )}
+        {toolbar}
         {selectedIds.length > 0 && bulkActions ? (
           <div className="flex items-center gap-2" role="toolbar" aria-label="Bulk actions">
             <span className="text-sm text-fg-secondary">{selectedIds.length} selected</span>
-            {bulkActions(selectedIds)}
+            {bulkActions(selectedIds, () => {
+              setRowSelection({});
+            })}
           </div>
         ) : null}
         <DropdownMenu>

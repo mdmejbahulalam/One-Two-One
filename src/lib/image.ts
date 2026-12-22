@@ -69,9 +69,41 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-/** Removes EXIF/XMP/text metadata (location, device, names) from PNG and WebP. Other types pass through. */
+/**
+ * Drops JPEG APP1 (EXIF/XMP: GPS, device, names), APP13 (IPTC/Photoshop) and comment
+ * segments before the image data starts. APP0 (JFIF) and APP2 (ICC colour profile) stay.
+ */
+function stripJpeg(bytes: Uint8Array): Uint8Array {
+  const parts: Uint8Array[] = [bytes.subarray(0, 2)];
+  let offset = 2;
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 0xff) throw new Error('Malformed JPEG');
+    const marker = bytes[offset + 1] ?? 0;
+    // Start of scan (or end of image): the rest is image data, copied as is.
+    if (marker === 0xda || marker === 0xd9) {
+      parts.push(bytes.subarray(offset));
+      break;
+    }
+    const length = ((bytes[offset + 2] ?? 0) << 8) | (bytes[offset + 3] ?? 0);
+    const end = offset + 2 + length;
+    if (length < 2 || end > bytes.length) throw new Error('Truncated JPEG');
+    const drop = marker === 0xe1 || marker === 0xed || marker === 0xfe;
+    if (!drop) parts.push(bytes.subarray(offset, end));
+    offset = end;
+  }
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+/** Removes EXIF/XMP/text metadata (location, device, names) from PNG, WebP and JPEG. Other types pass through. */
 export function stripImageMetadata(bytes: Uint8Array, type: SniffedImage): Uint8Array {
   if (type === 'image/png') return stripPng(bytes);
   if (type === 'image/webp') return stripWebp(bytes);
+  if (type === 'image/jpeg') return stripJpeg(bytes);
   return bytes;
 }

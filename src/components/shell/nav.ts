@@ -1,6 +1,6 @@
 import { hasRole, type MemberRole } from '@/lib/auth/roles';
 
-export type NavIcon = 'home' | 'settings';
+export type NavIcon = 'home' | 'clients' | 'onboarding' | 'settings';
 
 export interface NavItem {
   label: string;
@@ -14,8 +14,12 @@ export interface NavItem {
  */
 export function navItems(slug: string, role: MemberRole): NavItem[] {
   const base = `/app/${slug}`;
-  const items: NavItem[] = [{ label: 'Home', href: `${base}/dashboard`, icon: 'home' }];
+  const items: NavItem[] = [
+    { label: 'Home', href: `${base}/dashboard`, icon: 'home' },
+    { label: 'Clients', href: `${base}/clients`, icon: 'clients' },
+  ];
   if (hasRole(role, ['owner', 'admin'])) {
+    items.push({ label: 'Onboarding', href: `${base}/onboarding/forms`, icon: 'onboarding' });
     items.push({ label: 'Settings', href: `${base}/settings/general`, icon: 'settings' });
   }
   return items;
@@ -28,5 +32,6 @@ export function settingsTabs(slug: string): { label: string; href: string }[] {
     { label: 'Branding', href: `${base}/branding` },
     { label: 'Team', href: `${base}/team` },
     { label: 'Security', href: `${base}/security` },
+    { label: 'Trash', href: `${base}/trash` },
   ];
 }

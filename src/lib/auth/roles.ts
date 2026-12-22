@@ -17,6 +17,7 @@ export function hasRole(
 }
 
 export const ADMIN_ROLES = ['owner', 'admin'] as const satisfies readonly MemberRole[];
+export const ALL_ROLES = ['owner', 'admin', 'member'] as const satisfies readonly MemberRole[];
 export const OWNER_ONLY = ['owner'] as const satisfies readonly MemberRole[];
 
 /** Roles an inviter may grant. Nobody is invited as owner; ownership is transferred. */
