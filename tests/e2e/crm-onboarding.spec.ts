@@ -9,6 +9,7 @@ import {
 } from './helpers';
 
 const NORTHWIND = '22222222-0000-4000-8000-000000000001';
+const BLUEPEAK = '22222222-0000-4000-8000-000000000002';
 // A minimal valid PDF: the upload checks magic bytes, not the file name.
 const PDF = Buffer.from(
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
@@ -24,7 +25,7 @@ test.describe('Phase 3: add a client and collect intake', () => {
     const { error } = await admin()
       .from('subscriptions')
       .update({ plan_id: 'agency' })
-      .eq('workspace_id', NORTHWIND);
+      .in('workspace_id', [NORTHWIND, BLUEPEAK]);
     if (error) throw new Error(error.message);
   });
 
@@ -112,8 +113,10 @@ test.describe('Phase 3: add a client and collect intake', () => {
 
   test('imports a 500-row CSV with mixed errors', async ({ page }) => {
     test.setTimeout(120_000);
-    await signIn(page, 'admin@northwind.test', '/app/northwind/clients/import');
-    await page.goto('/app/northwind/clients/import');
+    // Bluepeak, not Northwind: the import is one transaction that holds the workspace's
+    // plan-limit lock, so it would stall client and file inserts of the tests running in parallel.
+    await signIn(page, 'owner@bluepeak.test', '/app/bluepeak/clients/import');
+    await page.goto('/app/bluepeak/clients/import');
     await page.getByLabel('CSV file').setInputFiles('tests/fixtures/clients-500.csv');
     await expect(page.getByTestId('import-counts')).toHaveText(
       '444 ready to import · 56 with errors (not imported)',
@@ -125,13 +128,13 @@ test.describe('Phase 3: add a client and collect intake', () => {
     await page.getByRole('button', { name: 'Import 444 clients' }).click();
     const summary = page.getByTestId('import-summary');
     await expect(summary).toBeVisible({ timeout: 60_000 });
-    // Fresh database: 9 rows are duplicates (8 inside the file, 1 of a seeded client).
+    // Fresh database: 8 rows are duplicates inside the file (Acme Bakery is seeded in Northwind only).
     // A retried run finds every row already imported, so check the totals instead.
     const text = (await summary.textContent()) ?? '';
     const created = Number(/Created (\d+)/.exec(text)?.[1]);
     const skipped = Number(/Skipped (\d+)/.exec(text)?.[1]);
     expect(created + skipped).toBe(500);
-    expect([435, 0]).toContain(created);
+    expect([436, 0]).toContain(created);
     await page.getByRole('link', { name: 'View clients' }).click();
     await page.getByLabel('Search clients').fill('Fixture Client 25');
     await page.getByRole('button', { name: 'Search', exact: true }).click();

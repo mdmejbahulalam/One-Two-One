@@ -98,7 +98,7 @@ test.describe('Phase 4: get a contract signed, run a project', () => {
     // The signed PDF exists and downloads for the client.
     const pdfLink = portal.getByTestId('signed-pdf-link');
     await expect(pdfLink).toBeVisible();
-    await expect(portal.getByText('Basil Moss', { exact: true }).first()).toBeVisible();
+    await expect(portal.getByText('Basil Moss (client)', { exact: true })).toBeVisible();
     const href = await pdfLink.getAttribute('href');
     const pdf = await portal.request.get(href ?? '');
     expect(pdf.ok()).toBe(true);
