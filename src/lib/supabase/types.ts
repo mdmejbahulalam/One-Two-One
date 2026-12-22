@@ -3093,10 +3093,13 @@ export type Database = {
     };
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string };
+      apply_checklist_template: { Args: { p_client: string; p_template: string }; Returns: string };
       create_workspace: {
         Args: { p_currency: string; p_name: string; p_slug: string; p_timezone: string };
         Returns: string;
       };
+      fulfil_file_request: { Args: { p_file: string; p_request: string }; Returns: undefined };
+      import_clients: { Args: { p_rows: Json; p_workspace: string }; Returns: Json };
       invitation_preview: {
         Args: { p_token: string };
         Returns: {
@@ -3106,9 +3109,14 @@ export type Database = {
           workspace_name: string;
         }[];
       };
+      publish_form_version: { Args: { p_fields: Json; p_form: string }; Returns: number };
       remove_member: {
         Args: { p_reassign_to?: string; p_user: string; p_workspace: string };
         Returns: undefined;
+      };
+      save_form_response: {
+        Args: { p_answers: Json; p_response: string; p_submit: boolean };
+        Returns: Database['public']['Enums']['form_response_status'];
       };
       transfer_ownership: {
         Args: { p_new_owner: string; p_workspace: string };

@@ -188,18 +188,19 @@ insert into public.intake_forms (id, workspace_id, name, description, version, c
   ('eeeeeeee-0000-4000-8000-000000000201', '22222222-0000-4000-8000-000000000001', 'SEO onboarding intake', 'Tell us about your business and goals.', 1, '11111111-0000-4000-8000-000000000001'),
   ('eeeeeeee-0000-4000-8000-000000000202', '22222222-0000-4000-8000-000000000002', 'Bluepeak intake', null, 1, '11111111-0000-4000-8000-000000000021');
 
-insert into public.intake_form_fields (form_id, version, position, type, label, help_text, required, options) values
-  ('eeeeeeee-0000-4000-8000-000000000201', 1, 1, 'section_header', 'Your business', null, false, '[]'),
-  ('eeeeeeee-0000-4000-8000-000000000201', 1, 2, 'text', 'Main services', 'What should we rank you for?', true, '[]'),
-  ('eeeeeeee-0000-4000-8000-000000000201', 1, 3, 'url', 'Top competitor website', null, false, '[]'),
-  ('eeeeeeee-0000-4000-8000-000000000201', 1, 4, 'multi_select', 'Goals', null, true, '["More calls", "More bookings", "Brand awareness"]'),
-  ('eeeeeeee-0000-4000-8000-000000000201', 1, 5, 'checkbox', 'I have added you as a user in Google Search Console',
+-- Answers are keyed by field id (see app.save_form_response).
+insert into public.intake_form_fields (id, form_id, version, position, type, label, help_text, required, options) values
+  ('eeeeeeee-0000-4000-8000-0000000002a1', 'eeeeeeee-0000-4000-8000-000000000201', 1, 1, 'section_header', 'Your business', null, false, '[]'),
+  ('eeeeeeee-0000-4000-8000-0000000002a2', 'eeeeeeee-0000-4000-8000-000000000201', 1, 2, 'text', 'Main services', 'What should we rank you for?', true, '[]'),
+  ('eeeeeeee-0000-4000-8000-0000000002a3', 'eeeeeeee-0000-4000-8000-000000000201', 1, 3, 'url', 'Top competitor website', null, false, '[]'),
+  ('eeeeeeee-0000-4000-8000-0000000002a4', 'eeeeeeee-0000-4000-8000-000000000201', 1, 4, 'multi_select', 'Goals', null, true, '["More calls", "More bookings", "Brand awareness"]'),
+  ('eeeeeeee-0000-4000-8000-0000000002a5', 'eeeeeeee-0000-4000-8000-000000000201', 1, 5, 'checkbox', 'I have added you as a user in Google Search Console',
    'Share access via the platform''s own user invite. Never send passwords.', true, '[]'),
-  ('eeeeeeee-0000-4000-8000-000000000202', 1, 1, 'text', 'Business name', null, true, '[]');
+  ('eeeeeeee-0000-4000-8000-0000000002b1', 'eeeeeeee-0000-4000-8000-000000000202', 1, 1, 'text', 'Business name', null, true, '[]');
 
 insert into public.form_responses (id, client_id, form_id, form_version, contact_id, status, answers, submitted_at, submitted_by, created_by) values
   ('eeeeeeee-0000-4000-8000-000000000211', '33333333-0000-4000-8000-000000000001', 'eeeeeeee-0000-4000-8000-000000000201', 1, '44444444-0000-4000-8000-000000000001',
-   'submitted', '{"Main services": "Artisan bread, wedding cakes", "Goals": ["More bookings"]}', now() - interval '25 days', '11111111-0000-4000-8000-000000000011', '11111111-0000-4000-8000-000000000001'),
+   'submitted', '{"eeeeeeee-0000-4000-8000-0000000002a2": "Artisan bread, wedding cakes", "eeeeeeee-0000-4000-8000-0000000002a4": ["More bookings"], "eeeeeeee-0000-4000-8000-0000000002a5": true}', now() - interval '25 days', '11111111-0000-4000-8000-000000000011', '11111111-0000-4000-8000-000000000001'),
   ('eeeeeeee-0000-4000-8000-000000000212', '33333333-0000-4000-8000-000000000008', 'eeeeeeee-0000-4000-8000-000000000201', 1, '44444444-0000-4000-8000-000000000009',
    'draft', '{}', null, null, '11111111-0000-4000-8000-000000000003'),
   ('eeeeeeee-0000-4000-8000-000000000213', '33333333-0000-4000-8000-000000000021', 'eeeeeeee-0000-4000-8000-000000000202', 1, '44444444-0000-4000-8000-000000000021',
