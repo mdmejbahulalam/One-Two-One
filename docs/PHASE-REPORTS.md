@@ -186,3 +186,43 @@ Known issues / risks:
 Next phase starts with:
 
 - Phase 3: clients, contacts, CRM pipeline, onboarding intake.
+
+## Phase 3 — Clients, CRM and onboarding intake — 2026-12-23
+
+Commands run: typecheck ✅ / lint ✅ / format:check ✅ / unit ✅ 118/118 / pgTAP ✅ 1,205 assertions in 9 files (local shim + real `supabase test db` in CI) / RLS coverage ✅ / build ✅ / integration ✅ 10 (+1 skipped) / e2e ✅ 13/13 in CI, including the full intake flow and the 500-row import / Lighthouse accessibility ✅ 100. CI green on `ba3057c` after two fixes found by CI: an axe failure (preview scroll boxes were not keyboard-focusable) and an ambiguous test locator.
+
+What works (user-visible):
+
+- Clients list: full-text + trigram search; filters for status, tag, assignee and renewal window; column visibility saved per browser; bulk status and tag changes; CSV export with the same filters and RLS (formula-injection safe).
+- CSV import: upload → automatic column mapping (editable) → per-row validation preview → one transaction → summary. Duplicates by website or contact email are skipped and listed; 2,000-row limit; 5/hour rate limit. A 500-row fixture with 56 invalid rows and 9 duplicates imports 435 clients.
+- Client hub with tabs: Overview (details, status, tags, assignees, onboarding progress, move to Trash), Contacts (CRUD, decision maker, send intake), Onboarding (responses, checklists, file requests), Files, Messages (internal notes), Activity (automatic + manual entries).
+- Status changes, creation, Trash and restore are logged on the timeline and in the audit log. Trash in Settings with 30-day restore (owner/admin).
+- Onboarding settings: versioned form builder (10 field types, no secret/password type, required, help text, Move up/down with live announcements) and checklist templates with due-date offsets.
+- Send intake → contact receives a one-time portal link → `/auth/confirm` (POST) → portal shows progress, forms and file requests; the form autosaves (800 ms debounce) and submits with required-field checks; uploads fulfil file requests. The agency then sees 100%.
+- Uploads: type from magic bytes, JPEG/PNG/WebP metadata stripped, SHA-256, 25 MB limit, 60/hour; downloads only through `/api/files/[id]` (5-minute signed URL).
+
+What is missing / deferred (and why):
+
+- The rest of the portal (messages, deliverables, client switcher, settings) → Phase 5. Only the intake slice was built so the exit test can run end to end.
+- Hard-deleting Trash after 30 days → the `purge` cron job (Phase 6).
+- Server-side pagination beyond 2,000 clients and orphaned-object cleanup → LATER.md.
+
+Assumptions made this phase:
+
+- See `docs/ASSUMPTIONS.md` [P3] (15 entries): hub tabs as sub-routes, portal sign-in via one-time link with a POST confirm page, first client for multi-client portal users, progress rules for agency vs portal, answers keyed by field id, currency-aware money, dedupe rules, CSV escaping, search strategy, VALIDATION messages, magic-byte typing, Agency plan in the E2E fixture.
+
+Security notes (new policies, service-role uses, new audit events):
+
+- Migration `0018_phase3_crm_onboarding.sql`: client history trigger; RPCs `import_clients`, `publish_form_version` (invoker), `save_form_response`, `fulfil_file_request` (definer, caller and ownership checks), `apply_checklist_template`. The portal UPDATE policies on `form_responses` and `file_requests` were dropped so portal writes go only through the RPCs (133 policies). New pgTAP file `080_crm_onboarding_test.sql` (46 assertions) covers form-response visibility, frozen submissions, foreign file ids, cross-tenant import and fulfilment.
+- Service role: `src/features/workspace/invitations/**` back on the allow-list for portal invitations (Auth account + one-time token only); tenant rows are written with the member's RLS client.
+- New audit events: `client.deleted`, `client.restored` (trigger); portal sign-in is audited as `auth.sign_in` with `method: magic_link`. Sending an intake is recorded on the client timeline.
+- No new state-changing GET: the magic link lands on a page whose button POSTs.
+
+Known issues / risks:
+
+- A portal account that already exists for another agency is linked rather than recreated; access is still scoped by `portal_access`.
+- If writing a `files` row fails after the storage upload, the object can stay in the bucket (cleanup in LATER).
+
+Next phase starts with:
+
+- Phase 4: proposals, contracts, projects and tasks.
