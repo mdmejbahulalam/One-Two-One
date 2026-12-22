@@ -1,0 +1,214 @@
+# Database schema
+
+50 tables in `public`, created by `supabase/migrations/0001…0016`. Generated TypeScript
+types live in `src/lib/supabase/types.ts` (`pnpm db:types`). Policies are in
+[RLS.md](RLS.md).
+
+## Conventions (§5.1)
+
+- `id uuid default gen_random_uuid()` primary keys.
+- Every tenant table has `workspace_id uuid not null references workspaces on delete cascade`,
+  `created_at`, `updated_at` (trigger `app.set_updated_at`) and `created_by` where useful.
+- Client-scoped tables also carry `client_id`. Both ids are **copied from the parent row**
+  by the `app.inherit_scope` trigger, so callers cannot put a row in another tenant.
+- Every `workspace_id` and every foreign key has a leading index (CI check
+  `supabase/checks/rls_coverage.sql`); status-filtered tables have `(workspace_id, status)`.
+- Money is `bigint *_minor` + `currency char(3)`. Due dates are `date`; instants are
+  `timestamptz` (UTC) shown in `workspaces.timezone`.
+- Soft delete (`deleted_at`) on clients, contacts, projects and files.
+- Append-only: audit_logs, approvals, signatures, change_request_events, payments.
+- Human-readable numbers per workspace (PRO-0001, CON-0001, CR-0001, INV-0001) via
+  `workspace_counters` locked `for update` in `app.next_number`.
+- Full-text: generated `search_vector tsvector` + GIN on clients, contacts, projects,
+  tasks; trigram indexes on client, contact and project names.
+
+## Overview
+
+Every table except `plans` and `profiles` hangs off `workspaces` (omitted below for
+readability). Lines show the main foreign keys.
+
+```mermaid
+erDiagram
+  workspaces ||--o{ memberships : has
+  workspaces ||--o{ invitations : has
+  workspaces ||--o{ clients : has
+  workspaces ||--|| subscriptions : "billed by"
+  workspaces ||--|| usage_counters : meters
+  plans ||--o{ subscriptions : "priced by"
+  profiles ||--o{ memberships : "is"
+  clients ||--o{ client_assignments : "assigned to members"
+  clients ||--o{ contacts : has
+  contacts ||--o| portal_access : "may sign in"
+  clients ||--o{ client_tags : tagged
+  tags ||--o{ client_tags : ""
+  clients ||--o{ activities : timeline
+  clients ||--o{ files : has
+  clients ||--o{ messages : thread
+  clients ||--o{ internal_notes : "team only"
+  clients ||--o{ form_responses : onboarding
+  clients ||--o{ checklists : onboarding
+  clients ||--o{ file_requests : onboarding
+  clients ||--o{ proposals : sales
+  clients ||--o{ projects : delivery
+  clients ||--o{ change_requests : scope
+  clients ||--o{ invoices : money
+```
+
+### Onboarding
+
+```mermaid
+erDiagram
+  intake_forms ||--o{ intake_form_fields : "versioned fields"
+  intake_forms ||--o{ form_responses : answered
+  contacts ||--o{ form_responses : "answered by"
+  checklist_templates ||--o{ checklists : instantiates
+  checklists ||--o{ checklist_items : has
+  file_requests }o--o| files : "fulfilled by"
+```
+
+### Sales and delivery
+
+```mermaid
+erDiagram
+  proposal_templates ||--o{ proposals : seeds
+  proposals ||--o{ proposal_items : lines
+  proposals ||--o{ contracts : "becomes"
+  contracts ||--o{ signatures : "signed by"
+  contacts ||--o{ signatures : signer
+  proposals ||--o{ projects : "kicks off"
+  project_templates ||--o{ projects : seeds
+  projects ||--o{ milestones : has
+  projects ||--o{ tasks : has
+  milestones ||--o{ tasks : groups
+  tasks ||--o{ task_comments : has
+  projects ||--o{ deliverables : produces
+  tasks ||--o{ deliverables : "from"
+  files ||--o{ deliverables : "attached"
+  deliverables ||--o{ deliverable_reviews : "QC"
+  projects ||--o{ files : contains
+  projects ||--o{ messages : "scoped"
+  messages ||--o{ messages : replies
+```
+
+### Scope and money
+
+```mermaid
+erDiagram
+  projects ||--o{ change_requests : "scope of"
+  milestones ||--o{ change_requests : "affects"
+  change_requests ||--o{ change_request_events : history
+  change_requests ||--o{ approvals : decided
+  deliverables ||--o{ approvals : decided
+  invoice_schedules ||--o{ invoices : generates
+  proposals ||--o{ invoices : "billed from"
+  invoices ||--o{ invoice_items : lines
+  change_requests ||--o{ invoice_items : "billed CR"
+  invoices ||--o{ payments : "paid by"
+```
+
+## Tables
+
+### Tenancy — `0003_tenancy.sql`
+
+| Table                | Purpose                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `profiles`           | One row per auth user (email, display name, avatar); created by the `on_auth_user_created` trigger. |
+| `workspaces`         | The agency tenant: slug, branding, timezone, currency, owner, MFA requirement, deletion request.    |
+| `memberships`        | User ↔ workspace with role `owner`/`admin`/`member`; exactly one owner per workspace.               |
+| `invitations`        | Pending invites by email with a SHA-256 token hash (never the raw token), role ≠ owner, expiry.     |
+| `workspace_counters` | Per-workspace sequence per prefix (PRO, CON, CR, INV) for human-readable numbers.                   |
+
+### CRM — `0005_crm.sql`
+
+| Table                  | Purpose                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `clients`              | An agency's client: status (lead → ended), MRR, website, decision maker, soft delete.                   |
+| `client_assignments`   | Which members work on which clients; drives member visibility.                                          |
+| `contacts`             | People at a client (email, phone, role); soft delete.                                                   |
+| `portal_access`        | Links a contact to an auth user so they can sign in to the client portal; revocable.                    |
+| `tags` / `client_tags` | Workspace tag vocabulary and its assignment to clients.                                                 |
+| `activities`           | Client timeline entries (note, call, email, meeting, status change, system) with source and visibility. |
+
+### Content — `0006_content.sql`
+
+| Table            | Purpose                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `files`          | Metadata for objects in the private `files` bucket (path, MIME, size, visibility, uploader). |
+| `messages`       | Client thread messages, optionally per project, internal or client-visible, with replies.    |
+| `internal_notes` | Team-only notes on a client; there is no portal policy.                                      |
+
+### Onboarding — `0007_onboarding.sql`
+
+| Table                                                    | Purpose                                                                        |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `intake_forms`                                           | Intake form definitions with a current version.                                |
+| `intake_form_fields`                                     | Versioned fields of a form (no `secret` type — passwords are never collected). |
+| `form_responses`                                         | A client's answers to a form version; draft → submitted.                       |
+| `checklist_templates` / `checklists` / `checklist_items` | Reusable onboarding checklists and their per-client instances.                 |
+| `file_requests`                                          | "Please upload X" requests to the client, fulfilled by a file.                 |
+
+### Sales — `0008_sales.sql`
+
+| Table                | Purpose                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `proposal_templates` | Reusable proposal content.                                                                                    |
+| `proposals`          | Numbered proposals (PRO-0001) with status draft → sent → viewed → accepted/declined/expired.                  |
+| `proposal_items`     | Line items (one-time or recurring) in minor units.                                                            |
+| `contracts`          | Numbered contracts (CON-0001) from proposals; locked once signed.                                             |
+| `signatures`         | Append-only signature records (signer, typed name, consent text, IP, user agent, SHA-256 of the signed body). |
+
+### Delivery — `0009_delivery.sql`
+
+| Table                 | Purpose                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `project_templates`   | Reusable milestone/task structures.                                                                          |
+| `projects`            | Client projects with status, dates, budget; soft delete.                                                     |
+| `milestones`          | Project phases, optionally client-visible.                                                                   |
+| `tasks`               | Work items with status, priority, assignee, due date, visibility.                                            |
+| `task_comments`       | Discussion on tasks, internal or client-visible.                                                             |
+| `deliverables`        | Work to show the client; state machine draft → qc_pending → qc_passed → shared → approved/changes_requested. |
+| `deliverable_reviews` | QC reviews; reviewer must differ from the author.                                                            |
+
+### Scope and money — `0010_scope_money.sql`
+
+| Table                   | Purpose                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `change_requests`       | Numbered scope changes (CR-0001) from team or client with price/time impact.              |
+| `change_request_events` | Append-only history of every change-request transition.                                   |
+| `approvals`             | Append-only approval decisions on deliverables and change requests (client or on-behalf). |
+| `invoice_schedules`     | Recurring invoice rules (interval, next run).                                             |
+| `invoices`              | Numbered invoices (INV-0001); status derived from payments (partial/paid) and due date.   |
+| `invoice_items`         | Invoice lines, editable only while the invoice is a draft.                                |
+| `payments`              | Append-only payments (manual or Stripe); drive invoice status.                            |
+
+### Comms and ops — `0011_comms_ops.sql`
+
+| Table                      | Purpose                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `notifications`            | In-app notifications per user; users may only set `read_at`.               |
+| `notification_preferences` | Per user, per workspace channel preferences.                               |
+| `email_outbox`             | Queued outbound email with idempotency key; drained by a job. Server-only. |
+| `audit_logs`               | Append-only security/audit trail (actor, action, target, IP).              |
+| `rate_limit_hits`          | Storage for the Postgres rate limiter. Server-only.                        |
+| `jobs_runs`                | Cron job run log for idempotency and monitoring. Server-only.              |
+
+### SaaS — `0012_saas.sql`
+
+| Table            | Purpose                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `plans`          | Plan catalogue (free / pro / agency) and limits; mirrors `src/config/plans.ts`.             |
+| `subscriptions`  | A workspace's plan and billing state; created on workspace insert.                          |
+| `usage_counters` | Clients / members / storage used; refreshed by triggers and checked by plan-limit triggers. |
+
+## Triggers worth knowing
+
+| Trigger / function                           | Effect                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `app.inherit_scope`                          | Copies `workspace_id`/`client_id` from the parent; raises `42501` if the parent is missing or not the caller's.                |
+| `*_zz_number` → `app.assign_number`          | Assigns PRO/CON/CR/INV numbers. Named `zz` so it runs after scope triggers (Postgres fires same-event triggers in name order). |
+| `*_zz_plan_limit` → `app.enforce_plan_limit` | Raises `PLAN_LIMIT:` when a plan's client/member/storage limit would be exceeded.                                              |
+| `app.prevent_mutation`                       | Blocks UPDATE/DELETE/TRUNCATE on append-only tables (purge only via service role + `app.allow_purge`).                         |
+| `app.deliverable_transition`                 | Enforces the deliverable state machine (QC before sharing).                                                                    |
+| `app.derive_invoice_status`                  | Recomputes invoice status after a payment.                                                                                     |
+| `app.protect_locked_contract`                | Signed contracts cannot change.                                                                                                |
+| `app.init_workspace`                         | Creates the free subscription and usage row for a new workspace.                                                               |

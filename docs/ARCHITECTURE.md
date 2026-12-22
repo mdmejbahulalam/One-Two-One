@@ -1,0 +1,165 @@
+# Architecture
+
+One Two One is a single Next.js 16 application (App Router) backed by Supabase
+(Postgres 17, Auth, Storage). Tenancy and authorisation are enforced **in the database
+with Row Level Security**; application code checks roles as well, but it is never the
+only line of defence.
+
+## Request flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant P as src/proxy.ts (Next 16 "middleware")
+  participant R as RSC page / Server Action
+  participant S as Supabase (PostgREST + Auth)
+  participant DB as Postgres + RLS
+  B->>P: request + sb-* auth cookies
+  P->>P: refresh session cookie, set CSP nonce + security headers
+  P->>R: forward (redirect to /login if no session on /app or /portal)
+  R->>R: Zod-parse input (.strict), resolve [ws] slug → workspace, requireRole, rate limit
+  R->>S: query with the USER's JWT (lib/supabase/server.ts)
+  S->>DB: set role authenticated, request.jwt.claims = user
+  DB->>DB: RLS policies + triggers (scope, numbering, state machines, append-only)
+  DB-->>S: only rows the user may see / write
+  S-->>R: data or error code
+  R->>R: map error → AppError (never SQL text), write audit entry, revalidate
+  R-->>B: HTML stream / ActionResult { ok, data | error }
+```
+
+Rules that follow from this:
+
+- **The user-scoped client is the default.** `lib/supabase/server.ts` creates a client from
+  the request cookies, so every query runs as the signed-in user and RLS applies.
+- **`workspace_id` is never taken from the client.** It comes from the `[ws]` route slug and
+  is checked against memberships on the server; triggers also copy `workspace_id` and
+  `client_id` from parent rows, so a forged id cannot move data between tenants.
+- **Errors are mapped, never forwarded.** `lib/errors.ts#toActionError` turns Postgres
+  and PostgREST codes into `FORBIDDEN`, `CONFLICT`, `VALIDATION`, `NOT_FOUND`,
+  `PLAN_LIMIT` or `INTERNAL`; the raw message is logged server-side only.
+- **Fail fast on config.** `src/instrumentation.ts` parses the environment with Zod
+  (`lib/env.ts`) at boot; a missing secret stops the server and prints only key names.
+
+## Layers
+
+| Layer    | Where                                                               | Responsibility                                                                             |
+| -------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Routes   | `src/app/(marketing)`, `(auth)`, `app/[ws]`, `portal/[ws]`, `api/*` | Pages, layouts, route handlers. No business logic.                                         |
+| Features | `src/features/<module>/`                                            | `actions.ts` (Server Actions), `queries.ts` (reads), `schema.ts` (Zod), components, tests. |
+| Lib      | `src/lib/`                                                          | Supabase clients, auth helpers, adapters, money/dates/errors/env/audit.                    |
+| Config   | `src/config/`                                                       | Plans, limits, file rules, navigation — data, not code.                                    |
+| Database | `supabase/migrations/`                                              | Tables, enums, triggers, RLS policies, storage policies.                                   |
+
+## Service role
+
+`lib/supabase/admin.ts` creates a client with `SUPABASE_SERVICE_ROLE_KEY`, which **bypasses
+RLS**. It is `server-only`, and ESLint (`no-restricted-imports`) blocks importing it
+anywhere except:
+
+| Place                                   | Why it needs the service role                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `src/app/api/cron/**`                   | Jobs act across workspaces (recurring invoices, overdue status, email outbox, 30-day purge).      |
+| `src/app/api/webhooks/**`               | Stripe calls without a user session; payments by Stripe are inserted only here.                   |
+| `src/features/workspace/invitations/**` | Accepting an invite: the invitee is not a member yet, so RLS cannot let them read the invitation. |
+| `src/features/workspace/data-rights/**` | Workspace export and deletion must read or purge every row, including append-only tables.         |
+
+Every use carries a comment saying why, and re-checks tenancy in code (for example,
+the invitation token hash must match and the workspace id is read from that row,
+never from input). ESLint also forbids reading
+`SUPABASE_SERVICE_ROLE_KEY` outside those files and `lib/env.ts`, and `server-only` keeps
+it out of client bundles.
+
+## Adapters
+
+Swappable providers behind small interfaces in `src/lib/adapters/*` (Phase 2+), chosen
+from env at boot:
+
+| Adapter    | Interface                                        | Implementations                       | Env                                     |
+| ---------- | ------------------------------------------------ | ------------------------------------- | --------------------------------------- |
+| Email      | `EmailAdapter.send(msg)`                         | Resend, console                       | `EMAIL_PROVIDER=resend\|console`        |
+| Payments   | `PaymentAdapter.createCheckout`, `verifyWebhook` | Stripe, manual                        | `PAYMENTS_PROVIDER=stripe\|manual`      |
+| Rate limit | `RateLimiter.limit(key, rule)`                   | Upstash, Postgres (`rate_limit_hits`) | `RATE_LIMIT_PROVIDER=upstash\|postgres` |
+| Storage    | signed upload/download URLs                      | Supabase Storage                      | —                                       |
+
+Feature code depends only on the interface, so tests and local development run on
+the console/manual/Postgres implementations without accounts.
+
+## Jobs
+
+Vercel Cron calls `GET /api/cron/[job]` with `Authorization: Bearer ${CRON_SECRET}`.
+Each run writes a `jobs_runs` row (idempotency + monitoring) and processes in batches:
+
+| Job                  | Does                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| `recurring-invoices` | Creates draft invoices from due `invoice_schedules`.                                               |
+| `invoice-status`     | Marks unpaid invoices past due date as overdue.                                                    |
+| `email-outbox`       | Sends queued `email_outbox` rows with idempotency keys and retries.                                |
+| `purge`              | Hard-deletes soft-deleted rows older than 30 days and workspaces past their deletion grace period. |
+
+## File flow
+
+1. The browser asks a Server Action for an upload slot; it checks role, client access,
+   MIME type and size (`src/config/files.ts`) and the plan storage limit.
+2. The file is uploaded straight to the **private** `files` bucket at
+   `{workspace_id}/{client_id}/{file_id}`. The storage INSERT policy
+   (`app.can_upload_object`) re-checks that the caller may write to that path.
+3. A `public.files` row records metadata and visibility; the `files_zz_plan_limit` trigger
+   enforces storage limits.
+4. Downloads go through `GET /api/files/[id]`, which reads the `files` row **as the user**
+   (RLS decides) and returns a **5-minute signed URL**. The storage SELECT policy also
+   requires a visible `files` row, so guessing a path does not help.
+
+## Security headers
+
+Static headers (HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`,
+`Permissions-Policy`) are set in `next.config.ts`. A per-request nonce CSP is added in
+`src/proxy.ts` in Phase 2.
+
+## Testing layers
+
+| Layer         | Tool                                     | Runs                                                                           |
+| ------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
+| Unit          | Vitest (`src/**/*.test.ts`)              | everywhere                                                                     |
+| RLS           | pgTAP (`supabase/tests/rls`)             | CI on `supabase test db`; locally on embedded Postgres (`pnpm test:rls:local`) |
+| RLS coverage  | `supabase/checks/rls_coverage.sql`       | CI + `pnpm db:check-rls`                                                       |
+| API isolation | Vitest integration (`tests/integration`) | CI against the local Supabase stack                                            |
+| E2E + a11y    | Playwright + axe                         | CI                                                                             |
+
+## Dependencies (one line each)
+
+Runtime:
+
+| Package                                                          | Why                                                                                    |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `next`, `react`, `react-dom`                                     | The framework and UI runtime (§3).                                                     |
+| `@supabase/supabase-js`, `@supabase/ssr`                         | Database/Auth/Storage client; `ssr` handles cookie sessions in RSC, actions and proxy. |
+| `zod`                                                            | Input validation for every action and the env parser.                                  |
+| `react-hook-form`, `@hookform/resolvers`                         | Accessible forms that share the actions' Zod schemas.                                  |
+| `@tanstack/react-table`, `@tanstack/react-virtual`               | Headless DataTable with sorting/filtering and virtualised long lists.                  |
+| `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge` | shadcn primitives (accessible behaviour) and variant/class composition.                |
+| `cmdk`                                                           | ⌘K command palette with the ARIA combobox pattern.                                     |
+| `@dnd-kit/*`                                                     | Kanban drag and drop with a keyboard sensor.                                           |
+| `recharts`                                                       | Dashboard charts and sparklines.                                                       |
+| `date-fns`, `date-fns-tz`                                        | Date math and workspace-timezone display.                                              |
+| `sonner`                                                         | Toasts after mutations.                                                                |
+| `@react-pdf/renderer`                                            | Server-side PDFs for invoices, proposals and contracts.                                |
+| `papaparse`                                                      | CSV import/export for clients and data export.                                         |
+| `lucide-react`                                                   | Icon set required by §8.4.                                                             |
+| `server-only`                                                    | Build fails if server modules (admin client, env) leak into client bundles.            |
+
+Development:
+
+| Package                                                | Why                                                                         |
+| ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `typescript`, `@types/*`                               | Strict typing.                                                              |
+| `eslint`, `eslint-config-next`, `typescript-eslint`    | Lint, including the service-role import guard.                              |
+| `prettier`, `prettier-plugin-tailwindcss`              | Formatting and class ordering.                                              |
+| `tailwindcss`, `@tailwindcss/turbopack`                | Styling through design tokens.                                              |
+| `vitest`, `@vitest/coverage-v8`, `vite-tsconfig-paths` | Unit and integration tests with the `@/` alias.                             |
+| `@playwright/test`, `@axe-core/playwright`             | E2E tests and automated accessibility checks.                               |
+| `supabase`                                             | CLI for the local stack, migrations, pgTAP and type generation.             |
+| `embedded-postgres`                                    | Runs the migrations and pgTAP suite without Docker (`scripts/db-local.ts`). |
+| `pg`, `@types/pg`                                      | Postgres driver for the embedded-Postgres harness.                          |
+| `tsx`                                                  | Runs the TypeScript harness script without a build step.                    |
+| `@types/papaparse`                                     | Types for papaparse.                                                        |

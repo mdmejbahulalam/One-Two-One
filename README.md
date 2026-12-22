@@ -55,17 +55,18 @@ and real pgTAP.
 
 All seed users have the password `Password123!`. Never use these outside local development.
 
-| Workspace            | Email                   | Role                      |
-| -------------------- | ----------------------- | ------------------------- |
-| Northwind Search Co. | owner@northwind.test    | owner                     |
-| Northwind Search Co. | admin@northwind.test    | admin                     |
-| Northwind Search Co. | mia@northwind.test      | member (assigned clients) |
-| Northwind Search Co. | leo@northwind.test      | member (assigned clients) |
-| Northwind — portal   | portal@acmebakery.test  | client (Acme Bakery)      |
-| Northwind — portal   | portal@lumendental.test | client (Lumen Dental)     |
-| Northwind — portal   | portal@harborbikes.test | client (Harbor Bikes)     |
-| Bluepeak Digital     | owner@bluepeak.test     | owner                     |
-| Bluepeak Digital     | sam@bluepeak.test       | member                    |
+| Workspace            | Email                    | Role                         |
+| -------------------- | ------------------------ | ---------------------------- |
+| Northwind Search Co. | owner@northwind.test     | owner                        |
+| Northwind Search Co. | admin@northwind.test     | admin                        |
+| Northwind Search Co. | mia@northwind.test       | member (Acme, Lumen, Willow) |
+| Northwind Search Co. | leo@northwind.test       | member (Harbor, Pine Street) |
+| Northwind — portal   | portal@acmebakery.test   | client (Acme Bakery)         |
+| Northwind — portal   | portal@lumendental.test  | client (Lumen Dental)        |
+| Northwind — portal   | portal@harborbikes.test  | client (Harbor Bikes)        |
+| Bluepeak Digital     | owner@bluepeak.test      | owner                        |
+| Bluepeak Digital     | sam@bluepeak.test        | member (Quarry Coffee)       |
+| Bluepeak — portal    | portal@quarrycoffee.test | client (Quarry Coffee)       |
 
 ## Docs
 

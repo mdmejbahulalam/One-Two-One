@@ -1,0 +1,95 @@
+# Sitemap
+
+`[ws]` is the workspace slug. The server resolves it to a workspace and checks
+membership (agency) or portal access (portal) on every request; it is never trusted on
+its own. "Phase" says when the route is built. A route is not linked anywhere until it
+exists, so there are no dead links.
+
+## Public (no session)
+
+| Route            | Purpose                          | Phase              |
+| ---------------- | -------------------------------- | ------------------ |
+| `/`              | Marketing home                   | 0 (placeholder), 7 |
+| `/pricing`       | Plans from `src/config/plans.ts` | 7                  |
+| `/legal/terms`   | Terms of service                 | 7                  |
+| `/legal/privacy` | Privacy policy                   | 7                  |
+
+## Auth
+
+| Route             | Purpose                                                         | Phase |
+| ----------------- | --------------------------------------------------------------- | ----- |
+| `/login`          | Email + password sign-in, rate limited                          | 2     |
+| `/signup`         | Create an account, then create or join a workspace              | 2     |
+| `/verify`         | Email confirmation landing                                      | 2     |
+| `/reset-password` | Request and set a new password                                  | 2     |
+| `/mfa`            | TOTP enrol / challenge (required when `workspaces.require_mfa`) | 2     |
+| `/invite/[token]` | Accept an invitation (token hash checked server-side)           | 2     |
+
+## Agency app — `/app/[ws]` (owner, admin, member)
+
+| Route                                     | Purpose                                                  | Roles                          | Phase |
+| ----------------------------------------- | -------------------------------------------------------- | ------------------------------ | ----- |
+| `/app/[ws]/dashboard`                     | KPIs, overdue work, approvals waiting, MRR (owner/admin) | all                            | 6     |
+| `/app/[ws]/clients`                       | Client list (members: assigned only)                     | all                            | 3     |
+| `/app/[ws]/clients/new`                   | Create client                                            | owner, admin                   | 3     |
+| `/app/[ws]/clients/[id]`                  | Client hub; tabs below                                   | all (assigned)                 | 3–6   |
+| ↳ `?tab=overview`                         | Status, MRR, decision maker, health                      |                                | 3     |
+| ↳ `?tab=contacts`                         | Contacts and portal access                               |                                | 3     |
+| ↳ `?tab=onboarding`                       | Forms, checklists, file requests                         |                                | 3     |
+| ↳ `?tab=proposals`                        | Proposals and contracts                                  |                                | 4     |
+| ↳ `?tab=projects`                         | Projects                                                 |                                | 4     |
+| ↳ `?tab=files`                            | Files (internal + client-visible)                        |                                | 3     |
+| ↳ `?tab=messages`                         | Client thread + internal notes                           |                                | 3     |
+| ↳ `?tab=changes`                          | Change requests                                          |                                | 5     |
+| ↳ `?tab=invoices`                         | Invoices (owner/admin only)                              | owner, admin                   | 6     |
+| ↳ `?tab=activity`                         | Timeline                                                 |                                | 3     |
+| `/app/[ws]/onboarding/forms`              | Intake forms                                             | owner, admin                   | 3     |
+| `/app/[ws]/onboarding/forms/[id]/builder` | Form builder (versioned)                                 | owner, admin                   | 3     |
+| `/app/[ws]/onboarding/checklists`         | Checklist templates                                      | owner, admin                   | 3     |
+| `/app/[ws]/proposals`                     | Proposal list                                            | all (assigned)                 | 4     |
+| `/app/[ws]/proposals/[id]`                | Proposal editor (members: drafts only)                   | all (assigned)                 | 4     |
+| `/app/[ws]/proposals/templates`           | Proposal templates                                       | owner, admin                   | 4     |
+| `/app/[ws]/contracts/[id]`                | Contract view / send                                     | owner, admin (send)            | 4     |
+| `/app/[ws]/projects`                      | Project list                                             | all (assigned)                 | 4     |
+| `/app/[ws]/projects/[id]`                 | Project, `?view=list\|board`                             | all (assigned)                 | 4     |
+| `/app/[ws]/projects/templates`            | Project templates                                        | owner, admin                   | 4     |
+| `/app/[ws]/tasks`                         | My tasks                                                 | all                            | 4     |
+| `/app/[ws]/approvals`                     | Approvals waiting (deliverables, CRs)                    | all                            | 5     |
+| `/app/[ws]/changes`                       | Change requests across clients                           | all (assigned)                 | 5     |
+| `/app/[ws]/invoices`                      | Invoice list                                             | owner, admin                   | 6     |
+| `/app/[ws]/invoices/new`                  | New invoice                                              | owner, admin                   | 6     |
+| `/app/[ws]/invoices/[id]`                 | Invoice, payments, PDF                                   | owner, admin                   | 6     |
+| `/app/[ws]/notifications`                 | Notification centre                                      | all                            | 6     |
+| `/app/[ws]/settings/general`              | Name, slug, timezone, currency                           | owner, admin                   | 2     |
+| `/app/[ws]/settings/branding`             | Logo, brand colour                                       | owner, admin                   | 2     |
+| `/app/[ws]/settings/team`                 | Members, invitations, roles                              | owner, admin                   | 2     |
+| `/app/[ws]/settings/notifications`        | Own notification preferences                             | all                            | 6     |
+| `/app/[ws]/settings/security`             | MFA requirement, sessions                                | owner, admin                   | 2     |
+| `/app/[ws]/settings/billing`              | SaaS plan and usage                                      | owner                          | 7     |
+| `/app/[ws]/settings/data`                 | Export, workspace deletion                               | owner (delete), admin (export) | 7     |
+| `/app/[ws]/settings/audit-log`            | Audit log                                                | owner, admin                   | 6     |
+| `/app/[ws]/settings/trash`                | Restore soft-deleted items                               | owner, admin                   | 3     |
+
+## Client portal — `/portal/[ws]` (client role)
+
+| Route                            | Purpose                                      | Phase |
+| -------------------------------- | -------------------------------------------- | ----- |
+| `/portal/[ws]`                   | Home: progress and to-dos                    | 5     |
+| `/portal/[ws]/deliverables`      | Shared deliverables                          | 5     |
+| `/portal/[ws]/deliverables/[id]` | View, approve, request changes, comment      | 5     |
+| `/portal/[ws]/files`             | Client-visible files, uploads, file requests | 5     |
+| `/portal/[ws]/messages`          | Thread with the agency (client-visible only) | 5     |
+| `/portal/[ws]/approvals`         | Things waiting for the client's decision     | 5     |
+| `/portal/[ws]/changes`           | Raise and follow change requests             | 5     |
+| `/portal/[ws]/proposals/[id]`    | Review and sign                              | 5     |
+| `/portal/[ws]/invoices`          | Invoices                                     | 6     |
+| `/portal/[ws]/invoices/[id]`     | Invoice and pay                              | 6     |
+| `/portal/[ws]/settings`          | Profile and notification preferences         | 5     |
+
+## API routes
+
+| Route                       | Purpose                                                | Auth                 | Phase |
+| --------------------------- | ------------------------------------------------------ | -------------------- | ----- |
+| `GET /api/files/[id]`       | Return a 5-minute signed URL after an RLS-checked read | user session         | 3     |
+| `GET /api/cron/[job]`       | Vercel Cron targets (see ARCHITECTURE "Jobs")          | `CRON_SECRET` bearer | 6     |
+| `POST /api/webhooks/stripe` | Stripe events (signature verified)                     | Stripe signature     | 6–7   |
