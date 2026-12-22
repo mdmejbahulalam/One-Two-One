@@ -229,7 +229,7 @@ Next phase starts with:
 
 ## Phase 4 — Proposals, contracts, projects and tasks — 2026-12-23
 
-Commands run: typecheck ✅ / lint ✅ / format:check ✅ / unit ✅ 152/152 / pgTAP ✅ 1,270 assertions in 10 files (local shim + real `supabase test db` in CI) / RLS coverage ✅ / build ✅ / integration ✅ 10 (+1 skipped) / e2e ✅ 14/14 in CI, including "get a contract signed, run a project". CI green on `f8a64bf`. CI also found two real bugs, both fixed (below), plus a contrast issue and nested controls on the board.
+Commands run: typecheck ✅ / lint ✅ / format:check ✅ / unit ✅ 152/152 / pgTAP ✅ 1,270 assertions in 10 files (local shim + real `supabase test db` in CI) / RLS coverage ✅ / build ✅ / integration ✅ 10 (+1 skipped) / e2e ✅ 14/14 in CI with no retries, including "get a contract signed, run a project". CI green on `f58a9de`. CI also found two real bugs, both fixed (below), plus a contrast issue and nested controls on the board.
 
 What works (user-visible):
 
