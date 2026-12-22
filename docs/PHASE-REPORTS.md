@@ -226,3 +226,52 @@ Known issues / risks:
 Next phase starts with:
 
 - Phase 4: proposals, contracts, projects and tasks.
+
+## Phase 4 — Proposals, contracts, projects and tasks — 2026-12-23
+
+Commands run: typecheck ✅ / lint ✅ / format:check ✅ / unit ✅ 152/152 / pgTAP ✅ 1,270 assertions in 10 files (local shim + real `supabase test db` in CI) / RLS coverage ✅ / build ✅ / integration ✅ 10 (+1 skipped) / e2e ✅ 14/14 in CI, including "get a contract signed, run a project". CI green on `f8a64bf`. CI also found two real bugs, both fixed (below), plus a contrast issue and nested controls on the board.
+
+What works (user-visible):
+
+- Proposals: list, New proposal (blank or from a template; `{{client.name}}`, `{{workspace.name}}`, `{{today}}` filled in and HTML-escaped), editor with Markdown sections + Preview, fee lines (quantity × unit price, live totals, one-time and recurring, workspace currency), revision limit, valid-until, and "when the client accepts" (create a project from a template, move the client to Onboarding/Active).
+- Owners/admins send to a contact (email + one-time portal link), move back to draft, mark declined/expired; members write drafts for assigned clients. Viewed is recorded when the client opens it.
+- Proposal templates (owner/admin).
+- Portal: proposals and contracts on the home page; review → Accept → contract generated from a frozen snapshot (SHA-256) → typed-name signature with the exact consent sentence. Server time, IP (first `x-forwarded-for` hop) and user agent are stored in append-only `signatures`; the contract locks.
+- Signed PDF rendered on the server with a certificate page (name, email, time in UTC and the workspace time zone, IP, browser, consent, hash), stored as a client file, downloadable by team and client. Agency countersign (owner/admin, AAL2 when MFA is enrolled) and "Re-create signed PDF".
+- Projects: list, New project (blank or template), client hub Proposals and Projects tabs. Project page with header (client, dates, budget, progress), list view by milestone with inline status/owner/due-date edits and quick add, Kanban board (drag by handle, Space + arrows, or Alt + ←/→; column counts; optimistic with rollback), deliverables tab.
+- Tasks: page with title, description, owner, due date, priority, status, visibility, checklist, comments (team or client-visible), attachments. My tasks grouped into Overdue / Today / This week / Later.
+- Deliverables: link and/or file → Submit for QC → a reviewer who is not the author passes or fails with notes → only QC-passed can be shared (enforced in the database); sharing makes the file client-visible.
+- Project templates editor with a live "if started today" schedule preview.
+
+What is missing / deferred (and why):
+
+- Rest of the portal (shared deliverables view and approvals, messages, client-visible tasks, settings) → Phase 5. Only the proposal and contract pages were built so the exit test runs end to end.
+- Unicode font in PDFs, proposal version history and reminders → LATER.md.
+
+Assumptions made this phase:
+
+- See `docs/ASSUMPTIONS.md` [P4] (14 entries): snapshot and hash computed in SQL, consent text owned by the database, IP/UA supplied by the server action, PDF attached by the signer within 15 minutes, Latin-1 PDF font, built-in Markdown subset, recurring lines in the subtotal, accept then sign as two steps, project start date and author on accept, members draft but do not send, portal slice, deliverable visibility, Alt+arrow board shortcut, task visibility.
+
+Security notes (new policies, service-role uses, new audit events):
+
+- Migration `0019_phase4_sales_delivery.sql`: computed line amounts and subtotals; proposal guard (currency from the workspace, content frozen after draft, status machine, owner/admin-only status changes); definer RPCs `mark_proposal_viewed`, `accept_proposal`, `sign_contract`, `signing_consent_text`, `attach_contract_pdf`, `create_project_from_template` (each re-checks the caller's client access); invoker RPC `review_deliverable`. No new tables or policies (133). New pgTAP file `090_sales_delivery_test.sql` (65 assertions): locked contracts cannot change, signatures are immutable, portal users cannot see internal tasks, deliverables cannot be shared before QC, members cannot send, numbering.
+- No new service-role use. Portal links reuse the invitation module (already on the allow-list).
+- New audit events: `contract.signed`, `contract.countersigned`. Proposal sent/accepted and project creation are on the client timeline.
+- "Viewed" is a POST from the page, never a GET. Markdown is rendered to React elements (no raw HTML).
+
+Bugs found and fixed this phase:
+
+- Proposal numbers: the insert sent `number: 'pending'`, but the numbering trigger only fills null numbers, so every second proposal in a workspace hit the unique constraint. Fixed; pgTAP now checks two inserts get distinct `PRO-` numbers.
+- `text-base` colour: the page-background token was named `--color-base`, so Tailwind compiled `.text-base` to `color: var(--bg-base)` (text in the page colour) instead of the 14px size. Renamed to `--color-canvas` / `bg-canvas`; a unit test stops colour and font-size token names from colliding again.
+- Kanban cards were the drag button and contained the task link (nested controls). Cards now drag by a handle.
+- Test isolation: the 500-row import holds its workspace's plan-limit lock for the whole transaction and stalled uploads in parallel tests; it now runs in the Bluepeak workspace.
+
+Known issues / risks:
+
+- Three CI runs logged one database statement timeout (SQLSTATE 57014) from a server action that no test step depended on; the final run had none. The E2E now asserts that "viewed" is recorded before accepting, the likeliest candidate, so a repeat will fail visibly.
+- A direct API caller can misstate their own IP/user agent on a signature (their user, email and server time are still recorded). A client could replace their own PDF within 15 minutes; the database evidence stays authoritative and admins can re-create it.
+- Non-Latin-1 characters print as "?" in PDFs (web view unaffected).
+
+Next phase starts with:
+
+- Phase 5: client portal (deliverables, approvals, change requests, messages, settings).

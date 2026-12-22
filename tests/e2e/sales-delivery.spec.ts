@@ -83,6 +83,11 @@ test.describe('Phase 4: get a contract signed, run a project', () => {
     await portal.getByRole('button', { name: 'Continue' }).click();
     await expect(portal).toHaveURL(/\/portal\/northwind\/proposals\/[0-9a-f-]{36}$/);
     await expect(portal.getByTestId('proposal-total')).toHaveText('$2,501.00');
+    // Opening the proposal records "viewed" (POST from the page), which the agency sees.
+    await expect(async () => {
+      await agency.reload();
+      await expect(agency.getByText('Viewed', { exact: true })).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
     await expectNoSeriousA11yIssues(portal);
     await portal.getByRole('button', { name: 'Accept proposal' }).click();
     await expect(portal).toHaveURL(/\/portal\/northwind\/contracts\/[0-9a-f-]{36}$/);
