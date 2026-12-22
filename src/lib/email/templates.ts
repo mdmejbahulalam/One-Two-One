@@ -61,3 +61,27 @@ The link signs you in once and expires in 1 hour. If it has expired, ask ${input
 <p style="font-size:13px;color:#60646c">The link signs you in once and expires in 1 hour. We never ask for passwords to your other accounts.</p>`);
   return { to: input.to, subject, text, html, tag: 'intake' };
 }
+
+export function proposalEmail(input: {
+  to: string;
+  contactName: string;
+  workspaceName: string;
+  proposalTitle: string;
+  url: string;
+}): Omit<EmailMessage, 'idempotencyKey'> {
+  const subject = `${input.workspaceName} sent you a proposal: ${input.proposalTitle}`;
+  const text = `Hi ${input.contactName},
+
+${input.workspaceName} sent you a proposal: "${input.proposalTitle}".
+
+Review it in your client portal: ${input.url}
+
+The link signs you in once and expires in 1 hour. If it has expired, ask ${input.workspaceName} to send a new one.`;
+  const html =
+    layout(`<h1 style="font-size:20px;margin:0 0 12px">${escapeHtml(input.proposalTitle)}</h1>
+<p>Hi ${escapeHtml(input.contactName)},</p>
+<p><strong>${escapeHtml(input.workspaceName)}</strong> sent you a proposal to review.</p>
+<p><a href="${escapeHtml(input.url)}" style="display:inline-block;background:#6e56cf;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Review the proposal</a></p>
+<p style="font-size:13px;color:#60646c">The link signs you in once and expires in 1 hour.</p>`);
+  return { to: input.to, subject, text, html, tag: 'proposal' };
+}

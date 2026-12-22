@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  FileText,
+  FolderKanban,
+  ListChecks,
   ClipboardList,
   Check,
   ChevronsUpDown,
@@ -37,6 +40,9 @@ import type { NavIcon, NavItem } from './nav';
 const ICONS: Record<NavIcon, typeof Home> = {
   home: Home,
   clients: Users,
+  proposals: FileText,
+  projects: FolderKanban,
+  tasks: ListChecks,
   onboarding: ClipboardList,
   settings: Settings,
 };

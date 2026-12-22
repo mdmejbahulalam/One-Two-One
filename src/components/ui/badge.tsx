@@ -57,6 +57,16 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   rejected: 'danger',
   void: 'danger',
   archived: 'neutral',
+  declined: 'danger',
+  blocked: 'danger',
+  in_review: 'warning',
+  qc_pending: 'warning',
+  qc_passed: 'success',
+  shared: 'info',
+  changes_requested: 'warning',
+  planned: 'neutral',
+  on_hold: 'warning',
+  completed: 'success',
 };
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {

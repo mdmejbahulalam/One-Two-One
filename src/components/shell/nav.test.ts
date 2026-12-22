@@ -3,10 +3,16 @@ import { navItems } from './nav';
 
 describe('navItems', () => {
   it('shows Onboarding and Settings to owners and admins only', () => {
-    const full = ['Home', 'Clients', 'Onboarding', 'Settings'];
+    const full = ['Home', 'Clients', 'Proposals', 'Projects', 'My tasks', 'Onboarding', 'Settings'];
     expect(navItems('acme', 'owner').map((i) => i.label)).toEqual(full);
     expect(navItems('acme', 'admin').map((i) => i.label)).toEqual(full);
-    expect(navItems('acme', 'member').map((i) => i.label)).toEqual(['Home', 'Clients']);
+    expect(navItems('acme', 'member').map((i) => i.label)).toEqual([
+      'Home',
+      'Clients',
+      'Proposals',
+      'Projects',
+      'My tasks',
+    ]);
   });
 
   it('builds links inside the workspace', () => {

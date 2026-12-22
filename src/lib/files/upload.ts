@@ -15,6 +15,9 @@ export interface UploadInput {
   file: File;
   visibility: 'internal' | 'client';
   uploader: { id: string; kind: 'member' | 'client' };
+  /** Optional links (task attachments, deliverables). */
+  projectId?: string | null;
+  taskId?: string | null;
 }
 
 /**
@@ -57,6 +60,8 @@ export async function uploadClientFile(input: UploadInput): Promise<string> {
     size_bytes: bytes.byteLength,
     sha256: createHash('sha256').update(bytes).digest('hex'),
     visibility: input.visibility,
+    project_id: input.projectId ?? null,
+    task_id: input.taskId ?? null,
     uploaded_by: input.uploader.id,
     uploaded_by_kind: input.uploader.kind,
   });

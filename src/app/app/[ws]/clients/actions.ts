@@ -4,10 +4,6 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { CSV_IMPORT_MAX_ROWS } from '@/config/limits';
-import {
-  ensurePortalUser,
-  portalSignInToken,
-} from '@/features/workspace/invitations/portal-access';
 import { parseInput, runAction, type FormState } from '@/lib/actions';
 import { email } from '@/lib/adapters/email';
 import { enforceRateLimit } from '@/lib/adapters/ratelimit';
@@ -15,11 +11,11 @@ import { ADMIN_ROLES, ALL_ROLES, type MemberRole } from '@/lib/auth/roles';
 import { requireRole, requireWorkspace, type WorkspaceContext } from '@/lib/auth/session';
 import { importRowRpcSchema } from '@/lib/csv/rpc';
 import { intakeEmail } from '@/lib/email/templates';
-import { publicEnv } from '@/lib/env';
 import { AppError, type ActionResult } from '@/lib/errors';
 import { uploadClientFile } from '@/lib/files/upload';
 import { clientIp } from '@/lib/request';
 import { createClient } from '@/lib/supabase/server';
+import { portalLinkForContact } from '@/features/portal/invite';
 import {
   activitySchema,
   CLIENT_STATUSES,
@@ -584,40 +580,22 @@ export async function sendIntakeAction(
       if (error) throw error;
     }
 
-    const userId = await ensurePortalUser(contact.email, contact.full_name);
+    const link = await portalLinkForContact({
+      supabase,
+      workspaceId: ctx.workspace.id,
+      clientId,
+      contact: { id: contact.id, full_name: contact.full_name, email: contact.email },
+      invitedBy: ctx.user.id,
+      nextPath: `/portal/${ctx.workspace.slug}`,
+    });
     const now = new Date().toISOString();
-    const { data: access } = await supabase
-      .from('portal_access')
-      .select('id')
-      .eq('contact_id', contact.id)
-      .maybeSingle();
-    const { error: accessError } = access
-      ? await supabase
-          .from('portal_access')
-          .update({ user_id: userId, revoked_at: null, invited_at: now })
-          .eq('id', access.id)
-      : await supabase.from('portal_access').insert({
-          client_id: clientId,
-          workspace_id: ctx.workspace.id,
-          contact_id: contact.id,
-          user_id: userId,
-          invited_at: now,
-          created_by: ctx.user.id,
-        });
-    if (accessError) throw accessError;
-
-    const tokenHash = await portalSignInToken(contact.email);
-    const url = new URL('/auth/confirm', publicEnv().NEXT_PUBLIC_APP_URL);
-    url.searchParams.set('token_hash', tokenHash);
-    url.searchParams.set('type', 'magiclink');
-    url.searchParams.set('next', `/portal/${ctx.workspace.slug}`);
     await email().send({
       ...intakeEmail({
         to: contact.email,
         contactName: contact.full_name,
         workspaceName: ctx.workspace.name,
         formName: form.name,
-        url: url.toString(),
+        url: link,
       }),
       idempotencyKey: `intake:${form.id}:${contact.id}:${now}`,
     });

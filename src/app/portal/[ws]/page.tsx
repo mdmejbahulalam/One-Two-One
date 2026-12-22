@@ -17,7 +17,13 @@ export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) 
   const { ws } = await params;
   const ctx = await requirePortal(ws);
   const supabase = await createClient();
-  const [progressData, { data: responses }, { data: requests }] = await Promise.all([
+  const [
+    progressData,
+    { data: responses },
+    { data: requests },
+    { data: proposals },
+    { data: contracts },
+  ] = await Promise.all([
     getProgressData(ctx.client.id),
     supabase
       .from('form_responses')
@@ -30,6 +36,17 @@ export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) 
       .eq('client_id', ctx.client.id)
       .neq('status', 'cancelled')
       .order('created_at'),
+    supabase
+      .from('proposals')
+      .select('id, title, status')
+      .eq('client_id', ctx.client.id)
+      .in('status', ['sent', 'viewed'])
+      .order('sent_at', { ascending: false }),
+    supabase
+      .from('contracts')
+      .select('id, number, status, body_snapshot')
+      .eq('client_id', ctx.client.id)
+      .order('created_at', { ascending: false }),
   ]);
   const progress = onboardingProgress(progressData);
   const slug = ctx.workspace.slug;
@@ -48,6 +65,46 @@ export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) 
               : `${String(progress.percent)}% done (${String(progress.done)} of ${String(progress.total)})`}
         </p>
       </section>
+
+      {(proposals ?? []).length + (contracts ?? []).length > 0 ? (
+        <section aria-labelledby="sales-heading" className="flex flex-col gap-3">
+          <h2 id="sales-heading" className="text-lg font-semibold">
+            Proposals and contracts
+          </h2>
+          <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle">
+            {(proposals ?? []).map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-3 p-3">
+                <span className="min-w-0 flex-1 font-medium">{p.title}</span>
+                <Button asChild variant="primary" size="sm">
+                  <Link href={`/portal/${slug}/proposals/${p.id}`}>
+                    Review proposal<span className="sr-only"> {p.title}</span>
+                  </Link>
+                </Button>
+              </li>
+            ))}
+            {(contracts ?? []).map((c) => {
+              const title = (c.body_snapshot as { title?: string }).title ?? c.number;
+              return (
+                <li key={c.id} className="flex flex-wrap items-center gap-3 p-3">
+                  <span className="min-w-0 flex-1 font-medium">{title}</span>
+                  {c.status === 'sent' ? (
+                    <Button asChild variant="primary" size="sm">
+                      <Link href={`/portal/${slug}/contracts/${c.id}`}>
+                        Sign contract<span className="sr-only"> {title}</span>
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Link href={`/portal/${slug}/contracts/${c.id}`}>
+                      {c.status === 'signed' ? 'Signed' : 'View'}
+                      <span className="sr-only"> contract {title}</span>
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="forms-heading" className="flex flex-col gap-3">
         <h2 id="forms-heading" className="text-lg font-semibold">

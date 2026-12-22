@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, intakeEmail, invitationEmail } from './templates';
+import { escapeHtml, intakeEmail, invitationEmail, proposalEmail } from './templates';
 
 describe('email templates', () => {
   it('escapes HTML', () => {
@@ -35,5 +35,22 @@ describe('intakeEmail', () => {
     expect(m.html).toContain('&lt;b&gt;Ava&lt;/b&gt;');
     expect(m.html).toContain('North &amp; Co');
     expect(m.text).toContain('http://localhost:3000/auth/confirm?token_hash=x');
+  });
+});
+
+describe('proposalEmail', () => {
+  it('escapes the title and keeps the link', () => {
+    const m = proposalEmail({
+      to: 'a@b.test',
+      contactName: 'Ava',
+      workspaceName: 'North',
+      proposalTitle: '<i>SEO</i>',
+      url: 'https://app.test/auth/confirm?token_hash=x&next=/portal/n/proposals/1',
+    });
+    expect(m.html).toContain('&lt;i&gt;SEO&lt;/i&gt;');
+    expect(m.text).toContain(
+      'https://app.test/auth/confirm?token_hash=x&next=/portal/n/proposals/1',
+    );
+    expect(m.tag).toBe('proposal');
   });
 });
