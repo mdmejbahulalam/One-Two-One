@@ -133,3 +133,17 @@ Next phase starts with:
   - workspace creation and settings (general, branding, team, security)
   - adapters (email, rate limit)
   - the core component library and agency shell
+
+### Phase 1 exit gate — CI confirmation — 2026-12-22
+
+GitHub Actions run #3 (`a3b28b1`) is green on `main`. It runs every step of the pipeline against the real Supabase CLI stack:
+
+- install, typecheck, lint, format, unit tests
+- `supabase start` and `supabase db reset` (all migrations and the seed on a clean database)
+- the RLS coverage check
+- the generated-types diff (no changes)
+- `supabase test db` with real pgTAP
+- the API cross-tenant integration test, which now fails in CI instead of skipping
+- build, then the Playwright and axe tests
+
+Run #1 failed because the Next route types (`LayoutProps`) are generated into the ignored `.next/` folder. `typecheck` now runs `next typegen` first. **Phase 1 exit gate: passed.**
