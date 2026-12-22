@@ -19,6 +19,9 @@ describe('navItems', () => {
     expect(navItems('acme', 'owner').map((i) => i.href)).toEqual([
       '/app/acme/dashboard',
       '/app/acme/clients',
+      '/app/acme/proposals',
+      '/app/acme/projects',
+      '/app/acme/tasks',
       '/app/acme/onboarding/forms',
       '/app/acme/settings/general',
     ]);
