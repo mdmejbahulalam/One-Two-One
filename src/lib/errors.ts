@@ -94,6 +94,16 @@ export function toActionError(err: unknown): ActionError {
     const prefixed = /^([A-Z_]+):\s*(.*)$/.exec(msg);
     if (prefixed && (ERROR_CODES as readonly string[]).includes(prefixed[1] ?? '')) {
       const code = prefixed[1] as ErrorCode;
+      // Our own SQL validation messages are written for users ("\"Goals\" is required"),
+      // so they are shown; every other prefixed error keeps its generic message.
+      const detail = prefixed[2]?.trim() ?? '';
+      if (code === 'VALIDATION' && detail && detail.length <= 300) {
+        return {
+          code,
+          message:
+            detail.charAt(0).toUpperCase() + detail.slice(1) + (/[.!?]$/.test(detail) ? '' : '.'),
+        };
+      }
       return { code, message: DEFAULT_MESSAGES[code] };
     }
     const mapped = PG_CODE_MAP[pgCode];

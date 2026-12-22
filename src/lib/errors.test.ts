@@ -47,4 +47,17 @@ describe('errors', () => {
     });
     expect(toActionError('string thrown').code).toBe('INTERNAL');
   });
+
+  it('shows our own SQL validation messages but nothing else from the database', () => {
+    expect(toActionError({ code: '23514', message: 'VALIDATION: "Goals" is required' })).toEqual({
+      code: 'VALIDATION',
+      message: '"Goals" is required.',
+    });
+    expect(
+      toActionError({
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "x"',
+      }).message,
+    ).not.toContain('constraint');
+  });
 });
