@@ -43,13 +43,13 @@ Rules that follow from this:
 
 ## Layers
 
-| Layer    | Where                                                               | Responsibility                                                                             |
-| -------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Routes   | `src/app/(marketing)`, `(auth)`, `app/[ws]`, `portal/[ws]`, `api/*` | Pages, layouts, route handlers. No business logic.                                         |
-| Features | `src/features/<module>/`                                            | `actions.ts` (Server Actions), `queries.ts` (reads), `schema.ts` (Zod), components, tests. |
-| Lib      | `src/lib/`                                                          | Supabase clients, auth helpers, adapters, money/dates/errors/env/audit.                    |
-| Config   | `src/config/`                                                       | Plans, limits, file rules, navigation — data, not code.                                    |
-| Database | `supabase/migrations/`                                              | Tables, enums, triggers, RLS policies, storage policies.                                   |
+| Layer    | Where                                                                | Responsibility                                                                |
+| -------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Routes   | `src/app/(marketing)`, `(auth)`, `app/[ws]`, `portal/[ws]`, `api/*`  | Pages, layouts, route handlers. No business logic.                            |
+| Features | `actions.ts` next to the route; `src/features/<module>/` once shared | Server Actions, reads, Zod schemas (`src/lib/validation`), components, tests. |
+| Lib      | `src/lib/`                                                           | Supabase clients, auth helpers, adapters, money/dates/errors/env/audit.       |
+| Config   | `src/config/`                                                        | Plans, limits, file rules, navigation — data, not code.                       |
+| Database | `supabase/migrations/`                                               | Tables, enums, triggers, RLS policies, storage policies.                      |
 
 ## Service role
 
@@ -57,12 +57,18 @@ Rules that follow from this:
 RLS**. It is `server-only`, and ESLint (`no-restricted-imports`) blocks importing it
 anywhere except:
 
-| Place                                   | Why it needs the service role                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `src/app/api/cron/**`                   | Jobs act across workspaces (recurring invoices, overdue status, email outbox, 30-day purge).      |
-| `src/app/api/webhooks/**`               | Stripe calls without a user session; payments by Stripe are inserted only here.                   |
-| `src/features/workspace/invitations/**` | Accepting an invite: the invitee is not a member yet, so RLS cannot let them read the invitation. |
-| `src/features/workspace/data-rights/**` | Workspace export and deletion must read or purge every row, including append-only tables.         |
+| Place                                   | Why it needs the service role                                                                                                                 |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/api/cron/**`                   | Jobs act across workspaces (recurring invoices, overdue status, email outbox, 30-day purge).                                                  |
+| `src/app/api/webhooks/**`               | Stripe calls without a user session; payments by Stripe are inserted only here.                                                               |
+| `src/features/workspace/data-rights/**` | Workspace export and deletion must read or purge every row, including append-only tables.                                                     |
+| `src/lib/audit.ts`                      | `audit_logs` has no INSERT grant for users (so entries cannot be forged); account events such as sign-in and failed sign-in are written here. |
+| `src/lib/adapters/ratelimit/index.ts`   | `rate_limit_hits` is server-only: a user-writable counter would let anyone exhaust a victim's sign-in budget.                                 |
+
+Invitations do **not** use the service role. Preview and acceptance are `SECURITY DEFINER`
+RPCs (`invitation_preview`, `accept_invitation`) that look the invitation up by the
+SHA-256 of the token, check expiry, single use and the invitee's verified email, and read
+the workspace id from that row, never from input.
 
 Every use carries a comment saying why, and re-checks tenancy in code (for example,
 the invitation token hash must match and the workspace id is read from that row,
@@ -72,8 +78,8 @@ it out of client bundles.
 
 ## Adapters
 
-Swappable providers behind small interfaces in `src/lib/adapters/*` (Phase 2+), chosen
-from env at boot:
+Swappable providers behind small interfaces in `src/lib/adapters/*`, chosen from env
+(email and rate limit since Phase 2; payments in Phase 6):
 
 | Adapter    | Interface                                        | Implementations                       | Env                                     |
 | ---------- | ------------------------------------------------ | ------------------------------------- | --------------------------------------- |
@@ -113,8 +119,34 @@ Each run writes a `jobs_runs` row (idempotency + monitoring) and processes in ba
 ## Security headers
 
 Static headers (HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`,
-`Permissions-Policy`) are set in `next.config.ts`. A per-request nonce CSP is added in
-`src/proxy.ts` in Phase 2.
+`Permissions-Policy`) are set in `next.config.ts`. `src/proxy.ts` adds a per-request
+Content-Security-Policy (`src/lib/csp.ts`):
+
+| Directive                      | Value                                                               | Why                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `script-src`                   | `'self' 'nonce-…' 'strict-dynamic'` (+ `'unsafe-eval'` in dev only) | Only scripts carrying this response's nonce run; Next applies it to its own scripts.        |
+| `style-src`                    | `'self' 'unsafe-inline'`                                            | Radix and React set inline `style` attributes (popover position), which nonces can't cover. |
+| `img-src`                      | `'self' blob: data: <supabase>`                                     | Logos via signed URLs; QR codes for MFA are data: SVGs.                                     |
+| `connect-src`                  | `'self' <supabase>`                                                 | Browser talks only to the app and Supabase.                                                 |
+| `frame-ancestors`, `frame-src` | `'none'`                                                            | No framing either way (clickjacking).                                                       |
+| `object-src`                   | `'none'`; `base-uri`/`form-action` `'self'`                         | Close legacy injection paths.                                                               |
+
+Every page is rendered per request (the root layout reads headers), which nonces require.
+
+## Auth
+
+- Email + password with email confirmation. `signUp` sends a PKCE link back to
+  `/auth/callback`, which exchanges the one-time code for the session cookie.
+- `src/proxy.ts` refreshes the session (`getClaims`) on every request and redirects
+  signed-out users from `/app`, `/onboarding`, `/mfa` to `/login?next=…` (validated by
+  `lib/redirect.ts#safeNextPath`, so no open redirects). Pages check again on the server.
+- `lib/auth/session.ts#requireWorkspace(slug)` resolves the slug to a membership (404 for
+  non-members), enforces the workspace's _Require 2FA_ setting, and exposes the session's
+  assurance level. Sensitive actions call `requireRecentMfa` (AAL2 when MFA is enrolled);
+  the database checks the same thing with `app.aal_ok()`.
+- TOTP MFA via Supabase Auth: enrol, challenge, remove at `/mfa`.
+- Rate limits (`src/config/limits.ts`) apply per IP and per account to sign-in, sign-up,
+  password reset, invitations and uploads; failed sign-ins are audited.
 
 ## Testing layers
 
@@ -124,7 +156,8 @@ Static headers (HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`,
 | RLS           | pgTAP (`supabase/tests/rls`)             | CI on `supabase test db`; locally on embedded Postgres (`pnpm test:rls:local`) |
 | RLS coverage  | `supabase/checks/rls_coverage.sql`       | CI + `pnpm db:check-rls`                                                       |
 | API isolation | Vitest integration (`tests/integration`) | CI against the local Supabase stack                                            |
-| E2E + a11y    | Playwright + axe                         | CI                                                                             |
+| E2E + a11y    | Playwright + axe (`tests/e2e`)           | CI (auth flows need the Supabase stack + Mailpit); auth pages also locally     |
+| Lighthouse    | `scripts/lighthouse-shell.ts`            | CI: accessibility ≥ 95 on the agency shell                                     |
 
 ## Dependencies (one line each)
 
@@ -158,6 +191,7 @@ Development:
 | `tailwindcss`, `@tailwindcss/turbopack`                | Styling through design tokens.                                              |
 | `vitest`, `@vitest/coverage-v8`, `vite-tsconfig-paths` | Unit and integration tests with the `@/` alias.                             |
 | `@playwright/test`, `@axe-core/playwright`             | E2E tests and automated accessibility checks.                               |
+| `lighthouse`                                           | Phase 2 exit gate: Lighthouse accessibility score on the shell in CI.       |
 | `supabase`                                             | CLI for the local stack, migrations, pgTAP and type generation.             |
 | `embedded-postgres`                                    | Runs the migrations and pgTAP suite without Docker (`scripts/db-local.ts`). |
 | `pg`, `@types/pg`                                      | Postgres driver for the embedded-Postgres harness.                          |

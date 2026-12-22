@@ -26,14 +26,13 @@ const eslintConfig = defineConfig([
     },
   },
   // The service-role client may only be imported from server-only modules in the
-  // allowed places (cron, webhooks, invitations, export/deletion). See ARCHITECTURE.md.
+  // allowed places (cron, webhooks, export/deletion, audit, rate limits). See ARCHITECTURE.md.
   {
     files: ['src/**/*.ts', 'src/**/*.tsx'],
     ignores: [
       'src/lib/supabase/admin.ts',
       'src/app/api/cron/**',
       'src/app/api/webhooks/**',
-      'src/features/workspace/invitations/**',
       'src/features/workspace/data-rights/**',
       'src/lib/env.ts',
       'src/lib/env.test.ts',

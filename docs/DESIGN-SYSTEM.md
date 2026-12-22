@@ -154,7 +154,31 @@ Icon-only buttons need `aria-label` and a tooltip.
 
 ## Components
 
-Phase 2 builds the component set listed in §8.5 on shadcn/Radix primitives
-(`components.json` is configured). Every data view ships loading skeletons, an error
-state with retry, an empty state with the first action, and a success toast after
-mutations.
+All in `src/components/ui`, built on Radix primitives and the tokens above. Every data view
+ships loading skeletons, an error state with retry, an empty state with the first
+action, and a success toast after mutations. A live gallery is at `/app/[ws]/_dev/ui`
+(development only).
+
+| Component                          | File                                                        | Notes                                                                                                         |
+| ---------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Button                             | `button.tsx`                                                | primary / secondary / ghost / danger / link; `loading` sets `aria-busy`; `asChild` for links.                 |
+| Input, Textarea, Label             | `input.tsx`                                                 | Control border uses `--border-control` (≥ 3:1); `aria-invalid` turns it danger.                               |
+| Field                              | `field.tsx`                                                 | Label + hint + inline error, wired with `id`, `aria-describedby`, `aria-invalid`.                             |
+| Select, Combobox                   | `select.tsx`, `combobox.tsx`                                | Radix Select; Combobox is Popover + cmdk with search; both submit via `name`.                                 |
+| DatePicker                         | `date-picker.tsx`                                           | Native date input (keyboard + accessible calendar), dark colour scheme.                                       |
+| Checkbox, Switch                   | `checkbox.tsx`                                              | Radix; indeterminate checkbox for select-all.                                                                 |
+| Dialog, Sheet                      | `dialog.tsx`                                                | Focus trapped, Esc closes, title required; Sheet slides from the side for forms.                              |
+| DropdownMenu, Tabs, Tooltip, Toast | `dropdown-menu.tsx`, `tabs.tsx`, `tooltip.tsx`, `toast.tsx` | Radix / sonner. Tooltips never carry the only label.                                                          |
+| Badge, StatusBadge                 | `badge.tsx`                                                 | StatusBadge maps statuses to tones and always shows the text (colour is never the only signal).               |
+| Avatar, Skeleton                   | `avatar.tsx`, `skeleton.tsx`                                | Initials avatar (decorative); skeleton is `aria-hidden`.                                                      |
+| DataTable                          | `data-table.tsx`                                            | TanStack Table v9: sort (`aria-sort`), filter, column visibility, row selection, sticky header, virtual rows. |
+| StatTile, Money, RelativeTime      | `stat-tile.tsx`, `money.tsx`, `relative-time.tsx`           | Tabular numerals; RelativeTime shows the exact workspace-time on hover.                                       |
+| EmptyState, ErrorState             | `states.tsx`                                                | ErrorState is `role=alert`.                                                                                   |
+| ConfirmDialog                      | `confirm-dialog.tsx`                                        | Optional type-to-confirm text for destructive actions (ownership transfer, deletion).                         |
+| FileDropzone, ProgressBar          | `file-dropzone.tsx`, `progress-bar.tsx`                     | Dropzone is a real file input (keyboard reachable); size/type hints are client-side only.                     |
+| Timeline, KanbanBoard              | `timeline.tsx`, `kanban-board.tsx`                          | dnd-kit with keyboard sensor (Space to lift, arrows to move).                                                 |
+| CommandPalette                     | `command-palette.tsx`                                       | ⌘K / Ctrl+K; lists only pages that exist.                                                                     |
+
+Agency shell (`src/components/shell`): sidebar 240 px, collapsible to a 56 px icon rail
+(remembered per browser), a sheet on small screens; top bar with the ⌘K search and the
+account menu. Sidebar entries come from `nav.ts` and only list modules that exist.

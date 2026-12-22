@@ -212,3 +212,28 @@ erDiagram
 | `app.derive_invoice_status`                  | Recomputes invoice status after a payment.                                                                                     |
 | `app.protect_locked_contract`                | Signed contracts cannot change.                                                                                                |
 | `app.init_workspace`                         | Creates the free subscription and usage row for a new workspace.                                                               |
+
+## Team and auth functions — `0017_phase2_team.sql`
+
+Browser-callable RPCs are thin `public` wrappers around `app.*` functions.
+
+| Function                                 | Who                 | Does                                                                                                                                                      |
+| ---------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_workspace(name, slug, tz, cur)`  | verified user       | Creates the workspace and owner membership in one transaction (`app.init_workspace` adds the free subscription). Max 10 owned workspaces.                 |
+| `invitation_preview(token)`              | anyone (`anon` too) | Workspace name, role, invited email and status (`pending`/`accepted`/`expired`/`revoked`) for a token, looked up by its SHA-256. Nothing else is exposed. |
+| `accept_invitation(token)`               | verified user       | Locks the invitation, checks expiry, single use and that the caller's email matches; marks it accepted and adds the membership. Returns the workspace id. |
+| `remove_member(ws, user, reassign_to?)`  | owner/admin, AAL2\* | Hands the member's client assignments and tasks to `reassign_to` (required if they have any), then removes them. The owner cannot be removed.             |
+| `transfer_ownership(ws, new_owner)`      | owner, AAL2\*       | New owner must already be a member; the old owner becomes admin and `workspaces.owner_id` moves.                                                          |
+| `app.token_hash(text)`                   | internal            | SHA-256 hex, identical to `lib/invitations/token.ts#hashInviteToken`.                                                                                     |
+| `app.aal_ok()`, `app.has_verified_mfa()` | internal            | \*AAL2 is required only when the caller has a verified MFA factor.                                                                                        |
+
+| Trigger                                  | Effect                                                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invitations_zz_check`                   | Before insert: caller must be owner/admin (checked first, so outsiders learn nothing), invitee not already a member, seats (members + pending) within plan. |
+| `invitations_guard`                      | After creation only revocation is allowed (acceptance runs inside `accept_invitation`).                                                                     |
+| `workspaces_guard`                       | `require_mfa` is owner-only; `owner_id` changes only inside `transfer_ownership`; deletion and custom-domain columns are not user-editable.                 |
+| `memberships_audit`, `invitations_audit` | Write `member.added/role_changed/removed` and `invitation.sent/revoked/accepted` audit rows.                                                                |
+
+Storage: private `branding` bucket (1 MB; png, webp, svg) for logos at
+`{workspace_id}/logo-{uuid}.{ext}`; `workspaces.logo_path` must point inside the
+workspace's own folder (`workspaces_logo_path_check`).

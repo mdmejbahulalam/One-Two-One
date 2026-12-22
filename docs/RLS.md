@@ -5,7 +5,7 @@ fails CI otherwise). Policies only ever target the `authenticated` role; `anon` 
 privileges on any table (`0016_hardening.sql`). The service role bypasses RLS and is
 used only in the places listed in [ARCHITECTURE.md](ARCHITECTURE.md#service-role).
 
-This file lists **every** policy (133) with a one-line reason. It was generated from
+This file lists **every** policy (135) with a one-line reason. It was generated from
 `pg_policies` on a freshly migrated database, so names and expressions match the
 migrations exactly. Regenerate it when policies change.
 
@@ -46,6 +46,8 @@ All are `security definer`, `stable`, `set search_path = ''`.
 | `app.portal_can_see_form(form, version?)`                              | a form response for the caller's client uses that form (version)                                                                   |
 | `app.proposal_is_draft`, `app.invoice_is_draft`, `app.project_is_live` | parent row state checks used by child policies                                                                                     |
 | `app.can_upload_object(path)`                                          | storage path is `{ws}/{client}/{file}` and the caller may write files for that client                                              |
+| `app.aal_ok()`                                                         | the session is AAL2, or the caller has no verified MFA factor (sensitive changes need step-up when MFA is enrolled)                |
+| `app.try_uuid(text)`                                                   | — casts to uuid, or null when the text is not one (storage paths)                                                                  |
 
 ## Tables with no policies (server-only)
 
@@ -510,9 +512,9 @@ with check ((app.is_member(workspace_id) AND app.can_access_client(client_id)))
 
 ### `invitations`
 
-| Policy              | Command | Reason                                                                                       |
-| ------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `invitations_admin` | ALL     | Only owner/admin invite; acceptance runs server-side via token hash (service role, Phase 2). |
+| Policy              | Command | Reason                                                                                  |
+| ------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `invitations_admin` | ALL     | Only owner/admin invite or withdraw; acceptance and preview go through token-hash RPCs. |
 
 <details><summary>Expressions</summary>
 
@@ -592,25 +594,25 @@ with check (app.has_role(workspace_id, '{owner,admin}'::member_role[]))
 
 ### `memberships`
 
-| Policy               | Command | Reason                                                                                    |
-| -------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `memberships_delete` | DELETE  | Owner/admin remove members; nobody can remove the owner row.                              |
-| `memberships_insert` | INSERT  | Owner/admin add members; the owner role cannot be granted directly.                       |
-| `memberships_select` | SELECT  | Members see who else is in their workspace.                                               |
-| `memberships_update` | UPDATE  | Owner/admin change roles but cannot touch or create an owner (transfer is a Phase 7 RPC). |
+| Policy               | Command | Reason                                                                                                             |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `memberships_insert` | INSERT  | Owner/admin add members; the owner role cannot be granted directly.                                                |
+| `memberships_select` | SELECT  | Members see who else is in their workspace.                                                                        |
+| `memberships_update` | UPDATE  | Owner/admin change non-owner roles, with AAL2 if they enrolled MFA. Ownership moves only via `transfer_ownership`. |
+
+No DELETE policy: members are removed only through `remove_member` (owner/admin, AAL2 when
+enrolled), which reassigns their clients and tasks first and never removes the owner.
 
 <details><summary>Expressions</summary>
 
 ```sql
--- memberships_delete (DELETE)
-using ((app.has_role(workspace_id, '{owner,admin}'::member_role[]) AND (role <> 'owner'::member_role)))
 -- memberships_insert (INSERT)
 with check ((app.has_role(workspace_id, '{owner,admin}'::member_role[]) AND (role <> 'owner'::member_role)))
 -- memberships_select (SELECT)
 using (app.is_member(workspace_id))
 -- memberships_update (UPDATE)
-using ((app.has_role(workspace_id, '{owner,admin}'::member_role[]) AND (role <> 'owner'::member_role)))
-with check ((app.has_role(workspace_id, '{owner,admin}'::member_role[]) AND (role <> 'owner'::member_role)))
+using ((app.has_role(workspace_id, ARRAY['owner'::member_role, 'admin'::member_role]) AND (role <> 'owner'::member_role) AND app.aal_ok()))
+with check ((app.has_role(workspace_id, ARRAY['owner'::member_role, 'admin'::member_role]) AND (role <> 'owner'::member_role) AND app.aal_ok()))
 ```
 
 </details>
@@ -1053,6 +1055,9 @@ with check (app.has_role(id, '{owner,admin}'::member_role[]))
 | `files_bucket_delete` | DELETE  | Only the team deletes objects, and only for files rows of accessible clients.        |
 | `files_bucket_insert` | INSERT  | Uploads must use path {workspace}/{client}/{file} that the caller may write to.      |
 | `files_bucket_select` | SELECT  | An object is readable only if the caller can see its public.files row (RLS applies). |
+| `branding_delete`     | DELETE  | Owner/admin of the workspace in the path's first segment remove logos.               |
+| `branding_insert`     | INSERT  | Owner/admin upload `{workspace}/logo-{uuid}.(png\|webp\|svg)` only.                  |
+| `branding_select`     | SELECT  | Members and that workspace's portal users can read its logo.                         |
 
 <details><summary>Expressions</summary>
 
@@ -1061,6 +1066,12 @@ with check (app.has_role(id, '{owner,admin}'::member_role[]))
 using (((bucket_id = 'files'::text) AND (EXISTS ( SELECT 1 FROM files f WHERE ((f.storage_path = objects.name) AND app.is_member(f.workspace_id) AND app.can_access_client(f.client_id))))))
 -- files_bucket_insert (INSERT)
 with check (((bucket_id = 'files'::text) AND app.can_upload_object(name)))
+-- branding_delete (DELETE)
+using (((bucket_id = 'branding'::text) AND app.has_role(app.try_uuid(split_part(name, '/'::text, 1)), ARRAY['owner'::member_role, 'admin'::member_role])))
+-- branding_insert (INSERT)
+with check (((bucket_id = 'branding'::text) AND (name ~ '^[0-9a-f-]{36}/logo-[0-9a-f-]{36}\.(png|webp|svg)$'::text) AND app.has_role(app.try_uuid(split_part(name, '/'::text, 1)), ARRAY['owner'::member_role, 'admin'::member_role])))
+-- branding_select (SELECT)
+using (((bucket_id = 'branding'::text) AND (app.is_member(app.try_uuid(split_part(name, '/'::text, 1))) OR app.is_portal_user_in_workspace(app.try_uuid(split_part(name, '/'::text, 1))))))
 -- files_bucket_select (SELECT)
 using (((bucket_id = 'files'::text) AND (EXISTS ( SELECT 1 FROM files f WHERE (f.storage_path = objects.name)))))
 ```
@@ -1069,10 +1080,12 @@ using (((bucket_id = 'files'::text) AND (EXISTS ( SELECT 1 FROM files f WHERE (f
 
 ## How this is tested
 
-`supabase/tests/rls/*.sql` (pgTAP, 1,105 assertions) impersonates every seed user with
+`supabase/tests/rls/*.sql` (pgTAP, 1,159 assertions) impersonates every seed user with
 `set local role authenticated` + `request.jwt.claims`, and for every table checks:
 cross-tenant select/insert/update/delete see or affect 0 rows; members see only assigned
 clients and no financial rows; portal users see only their client and no internal rows;
 append-only tables reject UPDATE/DELETE even for the owner; storage objects follow the
-same rules. `tests/integration/cross-tenant.test.ts` repeats the cross-tenant checks over
+same rules. `070_team_test.sql` covers workspace creation, invitations (seat limit,
+anonymous preview, acceptance), member removal with reassignment, MFA step-up for role
+changes, ownership transfer and the branding bucket. `tests/integration/cross-tenant.test.ts` repeats the cross-tenant checks over
 the real Supabase API with signed-in seed users.

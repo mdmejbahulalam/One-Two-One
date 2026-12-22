@@ -77,8 +77,18 @@ jobs:
       - name: Install Playwright
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: E2E smoke
+      - name: E2E (auth, workspace, team, axe)
+        env:
+          EMAIL_CAPTURE_FILE: ${{ runner.temp }}/emails.jsonl
         run: pnpm test:e2e
+
+      - name: Lighthouse accessibility on the shell (>= 95)
+        env:
+          EMAIL_CAPTURE_FILE: ${{ runner.temp }}/emails.jsonl
+        run: |
+          pnpm start > "${{ runner.temp }}/server.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/login > /dev/null && break; sleep 1; done
+          pnpm exec tsx scripts/lighthouse-shell.ts
 
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -25,3 +25,24 @@ One line each, with the phase in which the assumption was made.
 - [P1] Locally, pgTAP runs through a small shim (`supabase/local/pgtap_shim.sql`) when the real extension is missing; CI runs real pgTAP via `supabase test db`. Both use the same test files.
 - [P1] The spec's `--accent-hover` (#7D66D9) fails 4.5:1 with white text (4.40:1); it is now violet8 #6550B9 (6.17:1). White text on `--danger-solid` fails (3.87:1), so destructive buttons use `--danger-bg` + `--danger`, and solid danger fills carry `--on-danger-solid` text. A `--border-control` token (slate9, ≥ 3.40:1) was added for form-control boundaries.
 - [P1] Remaining devDependency ranges (`typescript`, `eslint`, `@types/*`) are now pinned to exact versions, per §3.
+- [P2] Magic-link sign-in for portal users is built with the portal in Phase 5; Phase 2 ships email + password (with confirmation) and TOTP MFA for the agency team.
+- [P2] Invitations use `SECURITY DEFINER` RPCs looked up by token hash instead of the service role: the database checks expiry, single use and the invitee's verified email, and `anon` can only call `invitation_preview`.
+- [P2] The service-role client is also allowed in `src/lib/audit.ts` and `src/lib/adapters/ratelimit/index.ts` (beyond the four places in §9): `audit_logs` must stay non-writable by users so entries cannot be forged, and user-writable rate-limit counters would let anyone lock a victim out. Both touch only those tables.
+- [P2] Team changes (member added/role changed/removed, invitation sent/revoked/accepted) are audited by database triggers so every path is covered; account events (sign-in, failed sign-in, sign-out, MFA enrol/remove) are audited by the server.
+- [P2] Failed sign-in audit rows store the attempted email (workspace_id null), visible only to the service role.
+- [P2] CSP `style-src` allows `'unsafe-inline'` because Radix/React position overlays with inline `style` attributes, which nonces cannot cover; script execution stays nonce-only (`'strict-dynamic'`).
+- [P2] `/auth/callback` is the one state-changing GET: email links can only be opened with GET, and the PKCE code is single-use and bound to the verifier cookie in the same browser.
+- [P2] Sign-up and password reset show the same response whether or not the address already has an account (no account enumeration).
+- [P2] Passwords: 10–72 characters (72 is bcrypt's limit); local Supabase `minimum_password_length` raised to 10 to match.
+- [P2] `/app/[ws]/dashboard` is a minimal Home page (getting-started links) until the Phase 6 dashboard; the sidebar lists only Home and, for owner/admin, Settings.
+- [P2] All Phase 2 Settings pages are owner/admin only; members get a 404 (not a 403) so slugs and pages are not confirmed. Members reach their own MFA settings from the account menu.
+- [P2] Removing two-factor is blocked while any of the user's workspaces requires it.
+- [P2] The Free plan has 1 seat (spec §4), so a new workspace cannot invite until it upgrades (billing is Phase 7). The Team page shows seat usage and disables invites when full; the E2E test moves its fresh workspace to Pro with a test-only admin call.
+- [P2] SVG logos are checked by rejecting anything active or external (script, event handlers, `javascript:`/data URLs, external href/url(), foreignObject, style, DTD/entities) rather than rewritten; PNG/WebP logos have EXIF/XMP/text metadata stripped before upload.
+- [P2] Brand colour readable text is white or black, whichever contrasts more (one of the two always reaches ≥ 4.58:1); the settings page shows both ratios.
+- [P2] DatePicker uses the native `<input type="date">` (keyboard entry and a localised, accessible calendar without a dependency).
+- [P2] Server Actions live next to their routes (`actions.ts`) in Phase 2; modules shared across routes move to `src/features/<module>` when they appear.
+- [P2] The `/_dev/ui` gallery lives at `src/app/app/[ws]/%5Fdev/ui` (a `_` folder would be private) and calls `notFound()` in production; nothing links to it.
+- [P2] The Security page's "sessions" list (SITEMAP) is deferred: Supabase Auth exposes no per-session listing to the user; sign-out ends the current session.
+- [P2] The console email adapter can append messages to `EMAIL_CAPTURE_FILE` (dev/E2E only; rejected with `EMAIL_PROVIDER=resend`) so E2E tests can follow invitation links. Supabase Auth's own emails go to Mailpit (port 54324).
+- [P2] Server Action body limit raised to 2 MB so a 1 MB logo plus multipart overhead fits.
