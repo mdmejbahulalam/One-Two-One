@@ -105,6 +105,9 @@ test.describe('sign-up, workspace and team', () => {
     await page.getByLabel('Email').fill('owner@northwind.test');
     await page.getByLabel('Password').fill('not-the-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Email or password is incorrect.');
+    // Next's route announcer is also role=alert, so match the form message by its text.
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Email or password is incorrect.' }),
+    ).toBeVisible();
   });
 });

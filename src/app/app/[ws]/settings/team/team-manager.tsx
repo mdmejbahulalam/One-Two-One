@@ -113,7 +113,8 @@ export function TeamManager({
             );
           return (
             <Select
-              aria-label={`Role for ${m.name}`}
+              // Starts with the visible value so speech users can say what they see (WCAG 2.5.3).
+              aria-label={`${ROLE_LABELS[m.role]}, role for ${m.name}`}
               value={m.role}
               options={ROLE_OPTIONS}
               className="h-8 w-32"

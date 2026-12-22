@@ -119,14 +119,16 @@ function WorkspaceSwitcher({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Workspace: ${workspace.name}. Switch workspace`}
           className={cn(
             'flex h-10 w-full items-center gap-2 rounded-sm px-2 text-left hover:bg-hover',
             collapsed && 'justify-center px-0',
           )}
         >
           <Avatar name={workspace.name} size="sm" className="rounded-sm" />
-          {collapsed ? null : (
+          <span className="sr-only">Workspace: </span>
+          {collapsed ? (
+            <span className="sr-only">{workspace.name}</span>
+          ) : (
             <>
               <span className="flex-1 truncate font-medium text-base text-fg">
                 {workspace.name}
@@ -134,6 +136,7 @@ function WorkspaceSwitcher({
               <ChevronsUpDown className="size-4 text-fg-muted" aria-hidden />
             </>
           )}
+          <span className="sr-only">. Switch workspace</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
@@ -250,12 +253,9 @@ export function AppShell({
             <div className="ml-auto">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={`Account: ${user.name}`}
-                    className="rounded-full"
-                  >
+                  <button type="button" className="rounded-full">
                     <Avatar name={user.name} />
+                    <span className="sr-only">Account: {user.name}</span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
