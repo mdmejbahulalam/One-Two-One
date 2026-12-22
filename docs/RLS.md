@@ -5,7 +5,7 @@ fails CI otherwise). Policies only ever target the `authenticated` role; `anon` 
 privileges on any table (`0016_hardening.sql`). The service role bypasses RLS and is
 used only in the places listed in [ARCHITECTURE.md](ARCHITECTURE.md#service-role).
 
-This file lists **every** policy (135) with a one-line reason. It was generated from
+This file lists **every** policy (133) with a one-line reason. It was generated from
 `pg_policies` on a freshly migrated database, so names and expressions match the
 migrations exactly. Regenerate it when policies change.
 
@@ -378,18 +378,16 @@ with check ((app.is_member(workspace_id) AND app.can_access_client(client_id)))
 
 ### `file_requests`
 
+Portal users cannot update requests directly (0018): an upload fulfils a request only through `fulfil_file_request`, which checks the request is open and the file is one the user uploaded for the same client.
+
 | Policy                        | Command | Reason                                                                                                |
 | ----------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `file_requests_fulfil_portal` | UPDATE  | Portal may mark an open request fulfilled (column scope tightened by RPC in Phase 3).                 |
 | `file_requests_select_portal` | SELECT  | Portal sees its own client's non-cancelled file requests.                                             |
 | `file_requests_team`          | ALL     | Owner/admin and assigned members manage rows of clients they can access; portal users have no policy. |
 
 <details><summary>Expressions</summary>
 
 ```sql
--- file_requests_fulfil_portal (UPDATE)
-using ((app.is_portal_user_for(client_id) AND (status = 'open'::file_request_status)))
-with check ((app.is_portal_user_for(client_id) AND (status = ANY (ARRAY['open'::file_request_status, 'fulfilled'::file_request_status]))))
 -- file_requests_select_portal (SELECT)
 using ((app.is_portal_user_for(client_id) AND (status <> 'cancelled'::file_request_status)))
 -- file_requests_team (ALL)
@@ -429,11 +427,12 @@ with check ((app.is_member(workspace_id) AND app.can_access_client(client_id)))
 
 ### `form_responses`
 
+Portal users cannot update responses directly (0018): autosave and submit go through `save_form_response`, which checks the caller, the answered version's field ids, file ownership, required fields, and freezes a submitted response for the portal.
+
 | Policy                         | Command | Reason                                                                                                |
 | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------- |
 | `form_responses_select_portal` | SELECT  | Portal sees its own client's intake responses.                                                        |
 | `form_responses_team`          | ALL     | Owner/admin and assigned members manage rows of clients they can access; portal users have no policy. |
-| `form_responses_update_portal` | UPDATE  | Portal edits a response only while it is a draft.                                                     |
 
 <details><summary>Expressions</summary>
 
@@ -443,9 +442,6 @@ using (app.is_portal_user_for(client_id))
 -- form_responses_team (ALL)
 using ((app.is_member(workspace_id) AND app.can_access_client(client_id)))
 with check ((app.is_member(workspace_id) AND app.can_access_client(client_id)))
--- form_responses_update_portal (UPDATE)
-using ((app.is_portal_user_for(client_id) AND (status = 'draft'::form_response_status)))
-with check (app.is_portal_user_for(client_id))
 ```
 
 </details>
@@ -1080,7 +1076,7 @@ using (((bucket_id = 'files'::text) AND (EXISTS ( SELECT 1 FROM files f WHERE (f
 
 ## How this is tested
 
-`supabase/tests/rls/*.sql` (pgTAP, 1,159 assertions) impersonates every seed user with
+`supabase/tests/rls/*.sql` (pgTAP, 1,205 assertions) impersonates every seed user with
 `set local role authenticated` + `request.jwt.claims`, and for every table checks:
 cross-tenant select/insert/update/delete see or affect 0 rows; members see only assigned
 clients and no financial rows; portal users see only their client and no internal rows;

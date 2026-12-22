@@ -7,7 +7,13 @@ import { createClient } from '@/lib/supabase/server';
 
 export interface PortalContext {
   user: User;
-  workspace: { id: string; name: string; slug: string; timezone: string; brandColor: string | null };
+  workspace: {
+    id: string;
+    name: string;
+    slug: string;
+    timezone: string;
+    brandColor: string | null;
+  };
   client: { id: string; name: string };
   contactId: string;
 }

@@ -8,3 +8,5 @@ Seams are designed in; no code is built for these yet. TODOs live only in this f
 - **Warnings** (late payment, slow replies, scope creep) — computed from `activities`, `change_request_events` and `payments` timestamps.
 - **AI meeting summaries / follow-up drafts** — `activity_kind` includes `meeting`.
 - **Renewal, feedback, referral tools; white-labelling** — `workspaces.custom_domain` column reserved (nullable, unused).
+- **Orphaned storage objects** — if a `files` row cannot be written after an upload (for example the plan's storage limit), the object may stay in the bucket; a cleanup job compares bucket paths with `files.storage_path`.
+- **Server-side pagination for very large client lists** — the list loads up to 2,000 clients; beyond that, page and sort in SQL.

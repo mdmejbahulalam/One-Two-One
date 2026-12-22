@@ -36,17 +36,19 @@ exists, so there are no dead links.
 | `/app/[ws]/dashboard`                     | Home: getting-started links (2); KPIs, overdue work, approvals, MRR (6) | all                            | 2, 6  |
 | `/app/[ws]/clients`                       | Client list (members: assigned only)                                    | all                            | 3     |
 | `/app/[ws]/clients/new`                   | Create client                                                           | owner, admin                   | 3     |
+| `/app/[ws]/clients/import`                | CSV import: upload, mapping, preview, summary                           | owner, admin                   | 3     |
+| `GET /app/[ws]/clients/export`            | CSV of the list with the same filters (RLS)                             | all (assigned)                 | 3     |
 | `/app/[ws]/clients/[id]`                  | Client hub; tabs below                                                  | all (assigned)                 | 3–6   |
-| ↳ `?tab=overview`                         | Status, MRR, decision maker, health                                     |                                | 3     |
-| ↳ `?tab=contacts`                         | Contacts and portal access                                              |                                | 3     |
-| ↳ `?tab=onboarding`                       | Forms, checklists, file requests                                        |                                | 3     |
-| ↳ `?tab=proposals`                        | Proposals and contracts                                                 |                                | 4     |
-| ↳ `?tab=projects`                         | Projects                                                                |                                | 4     |
-| ↳ `?tab=files`                            | Files (internal + client-visible)                                       |                                | 3     |
-| ↳ `?tab=messages`                         | Client thread + internal notes                                          |                                | 3     |
-| ↳ `?tab=changes`                          | Change requests                                                         |                                | 5     |
-| ↳ `?tab=invoices`                         | Invoices (owner/admin only)                                             | owner, admin                   | 6     |
-| ↳ `?tab=activity`                         | Timeline                                                                |                                | 3     |
+| ↳ `/overview` (index)                     | Status, MRR, decision maker, health                                     |                                | 3     |
+| ↳ `/contacts`                             | Contacts and portal access                                              |                                | 3     |
+| ↳ `/onboarding`                           | Forms, checklists, file requests                                        |                                | 3     |
+| ↳ `/proposals`                            | Proposals and contracts                                                 |                                | 4     |
+| ↳ `/projects`                             | Projects                                                                |                                | 4     |
+| ↳ `/files`                                | Files (internal + client-visible)                                       |                                | 3     |
+| ↳ `/messages`                             | Client thread + internal notes                                          |                                | 3     |
+| ↳ `/changes`                              | Change requests                                                         |                                | 5     |
+| ↳ `/invoices`                             | Invoices (owner/admin only)                                             | owner, admin                   | 6     |
+| ↳ `/activity`                             | Timeline                                                                |                                | 3     |
 | `/app/[ws]/onboarding/forms`              | Intake forms                                                            | owner, admin                   | 3     |
 | `/app/[ws]/onboarding/forms/[id]/builder` | Form builder (versioned)                                                | owner, admin                   | 3     |
 | `/app/[ws]/onboarding/checklists`         | Checklist templates                                                     | owner, admin                   | 3     |
@@ -77,19 +79,20 @@ exists, so there are no dead links.
 
 ## Client portal — `/portal/[ws]` (client role)
 
-| Route                            | Purpose                                      | Phase |
-| -------------------------------- | -------------------------------------------- | ----- |
-| `/portal/[ws]`                   | Home: progress and to-dos                    | 5     |
-| `/portal/[ws]/deliverables`      | Shared deliverables                          | 5     |
-| `/portal/[ws]/deliverables/[id]` | View, approve, request changes, comment      | 5     |
-| `/portal/[ws]/files`             | Client-visible files, uploads, file requests | 5     |
-| `/portal/[ws]/messages`          | Thread with the agency (client-visible only) | 5     |
-| `/portal/[ws]/approvals`         | Things waiting for the client's decision     | 5     |
-| `/portal/[ws]/changes`           | Raise and follow change requests             | 5     |
-| `/portal/[ws]/proposals/[id]`    | Review and sign                              | 5     |
-| `/portal/[ws]/invoices`          | Invoices                                     | 6     |
-| `/portal/[ws]/invoices/[id]`     | Invoice and pay                              | 6     |
-| `/portal/[ws]/settings`          | Profile and notification preferences         | 5     |
+| Route                             | Purpose                                                                   | Phase |
+| --------------------------------- | ------------------------------------------------------------------------- | ----- |
+| `/portal/[ws]`                    | Home: progress and to-dos (Phase 3 slice: intake forms and file requests) | 3, 5  |
+| `/portal/[ws]/forms/[responseId]` | Fill in an intake form (autosave, submit)                                 | 3     |
+| `/portal/[ws]/deliverables`       | Shared deliverables                                                       | 5     |
+| `/portal/[ws]/deliverables/[id]`  | View, approve, request changes, comment                                   | 5     |
+| `/portal/[ws]/files`              | Client-visible files, uploads, file requests                              | 5     |
+| `/portal/[ws]/messages`           | Thread with the agency (client-visible only)                              | 5     |
+| `/portal/[ws]/approvals`          | Things waiting for the client's decision                                  | 5     |
+| `/portal/[ws]/changes`            | Raise and follow change requests                                          | 5     |
+| `/portal/[ws]/proposals/[id]`     | Review and sign                                                           | 5     |
+| `/portal/[ws]/invoices`           | Invoices                                                                  | 6     |
+| `/portal/[ws]/invoices/[id]`      | Invoice and pay                                                           | 6     |
+| `/portal/[ws]/settings`           | Profile and notification preferences                                      | 5     |
 
 ## API routes
 

@@ -64,11 +64,14 @@ anywhere except:
 | `src/features/workspace/data-rights/**` | Workspace export and deletion must read or purge every row, including append-only tables.                                                     |
 | `src/lib/audit.ts`                      | `audit_logs` has no INSERT grant for users (so entries cannot be forged); account events such as sign-in and failed sign-in are written here. |
 | `src/lib/adapters/ratelimit/index.ts`   | `rate_limit_hits` is server-only: a user-writable counter would let anyone exhaust a victim's sign-in budget.                                 |
+| `src/features/workspace/invitations/**` | Portal invitations: creating the contact's Auth account and a one-time sign-in token are Auth admin calls. No tenant table is touched there.  |
 
-Invitations do **not** use the service role. Preview and acceptance are `SECURITY DEFINER`
+Team invitations do **not** use the service role. Preview and acceptance are `SECURITY DEFINER`
 RPCs (`invitation_preview`, `accept_invitation`) that look the invitation up by the
 SHA-256 of the token, check expiry, single use and the invitee's verified email, and read
-the workspace id from that row, never from input.
+the workspace id from that row, never from input. Portal invitations (send intake) read
+the contact and form with the member's own RLS client first and write `portal_access` with
+that client too; only the Auth account and the one-time token use the service role.
 
 Every use carries a comment saying why, and re-checks tenancy in code (for example,
 the invitation token hash must match and the workspace id is read from that row,
@@ -105,8 +108,11 @@ Each run writes a `jobs_runs` row (idempotency + monitoring) and processes in ba
 
 ## File flow
 
-1. The browser asks a Server Action for an upload slot; it checks role, client access,
-   MIME type and size (`src/config/files.ts`) and the plan storage limit.
+1. The file is posted to a Server Action (`lib/files/upload.ts`), which checks the session,
+   client access and size, detects the type from **magic bytes** (`lib/file-type.ts`;
+   the name only separates zip/Office and csv/txt; SVG is refused), strips JPEG/PNG/WebP
+   metadata (EXIF, GPS, XMP) and records a SHA-256. Uploads are rate limited (60/hour).
+   Server Action and proxy body limits are 26 MB for the 25 MB file limit.
 2. The file is uploaded straight to the **private** `files` bucket at
    `{workspace_id}/{client_id}/{file_id}`. The storage INSERT policy
    (`app.can_upload_object`) re-checks that the caller may write to that path.
@@ -138,13 +144,18 @@ Every page is rendered per request (the root layout reads headers), which nonces
 - Email + password with email confirmation. `signUp` sends a PKCE link back to
   `/auth/callback`, which exchanges the one-time code for the session cookie.
 - `src/proxy.ts` refreshes the session (`getClaims`) on every request and redirects
-  signed-out users from `/app`, `/onboarding`, `/mfa` to `/login?next=…` (validated by
+  signed-out users from `/app`, `/onboarding`, `/mfa`, `/portal` to `/login?next=…` (validated by
   `lib/redirect.ts#safeNextPath`, so no open redirects). Pages check again on the server.
 - `lib/auth/session.ts#requireWorkspace(slug)` resolves the slug to a membership (404 for
   non-members), enforces the workspace's _Require 2FA_ setting, and exposes the session's
   assurance level. Sensitive actions call `requireRecentMfa` (AAL2 when MFA is enrolled);
   the database checks the same thing with `app.aal_ok()`.
 - TOTP MFA via Supabase Auth: enrol, challenge, remove at `/mfa`.
+- Client contacts sign in to the portal with a one-time link (send intake). The email
+  points to `/auth/confirm`, a page whose button POSTs a Server Action that calls
+  `verifyOtp`, so mail scanners that prefetch links cannot use up the token and no GET
+  changes state. `/portal/[ws]` resolves the client only from the user's own active
+  `portal_access` row (`features/portal/session.ts`).
 - Rate limits (`src/config/limits.ts`) apply per IP and per account to sign-in, sign-up,
   password reset, invitations and uploads; failed sign-ins are audited.
 

@@ -115,3 +115,33 @@ describe('csvSafe', () => {
     expect(csvSafe(1500)).toBe('1500');
   });
 });
+
+describe('500-row fixture (tests/fixtures/clients-500.csv)', () => {
+  it('maps automatically and reports mixed errors per row', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const Papa = (await import('papaparse')).default;
+    const text = await readFile(
+      new URL('../../../tests/fixtures/clients-500.csv', import.meta.url),
+      'utf8',
+    );
+    const parsed = Papa.parse<string[]>(text, { skipEmptyLines: 'greedy' });
+    const [head = [], ...body] = parsed.data;
+    expect(body).toHaveLength(500);
+    const mapping = autoMap(head);
+    expect(mapping).toMatchObject({
+      name: 0,
+      website: 1,
+      status: 2,
+      monthly_value: 3,
+      renewal_date: 4,
+      contact_name: 5,
+      contact_email: 6,
+    });
+    const { valid, errors } = validateRows(body, mapping, 'USD');
+    expect(valid).toHaveLength(444);
+    expect(errors).toHaveLength(56);
+    expect(errors.find((e) => e.row === 50)?.messages).toContain('Client name is required');
+    expect(errors.find((e) => e.row === 37)?.messages).toContain('Contact email is not valid');
+    expect(valid.find((v) => v.row === 25)?.data.monthly_value).toBe(25050);
+  });
+});

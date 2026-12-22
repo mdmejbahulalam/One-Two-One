@@ -97,3 +97,31 @@ export async function signUp(
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/verify$/);
 }
+
+/** Reads the newest link matching `pattern` from emails the console adapter captured for `to`. */
+export async function capturedLink(to: string, pattern: RegExp): Promise<string> {
+  const file = process.env.EMAIL_CAPTURE_FILE;
+  if (!file) throw new Error('EMAIL_CAPTURE_FILE is not set');
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const text = await readFile(file, 'utf8').catch(() => '');
+    const lines = text.trim().split('\n').filter(Boolean).reverse();
+    for (const line of lines) {
+      const msg = JSON.parse(line) as { to: string; text: string };
+      if (msg.to.toLowerCase() === to.toLowerCase()) {
+        const url = pattern.exec(msg.text)?.[0];
+        if (url) return url;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`No matching email captured for ${to}`);
+}
+
+/** Signs in a seeded user (supabase/seed.sql, password Password123!). */
+export async function signIn(page: Page, email: string, next?: string): Promise<void> {
+  await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('Password123!');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+}

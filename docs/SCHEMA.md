@@ -1,6 +1,6 @@
 # Database schema
 
-50 tables in `public`, created by `supabase/migrations/0001…0016`. Generated TypeScript
+50 tables in `public`, created by `supabase/migrations/0001…0016` (functions and triggers added in 0017–0018). Generated TypeScript
 types live in `src/lib/supabase/types.ts` (`pnpm db:types`). Policies are in
 [RLS.md](RLS.md).
 
@@ -237,3 +237,19 @@ Browser-callable RPCs are thin `public` wrappers around `app.*` functions.
 Storage: private `branding` bucket (1 MB; png, webp, svg) for logos at
 `{workspace_id}/logo-{uuid}.{ext}`; `workspaces.logo_path` must point inside the
 workspace's own folder (`workspaces_logo_path_check`).
+
+## CRM and onboarding functions — `0018_phase3_crm_onboarding.sql`
+
+| Function / trigger                                    | Kind        | What it does                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clients_zz_history` → `app.log_client_change()`      | trigger     | Writes timeline entries for client creation, status changes (`metadata {from,to}`), Trash and restore; Trash/restore also write `client.deleted` / `client.restored` audit rows.                                                                               |
+| `app.normalize_website(text)`                         | immutable   | Lowercase host without scheme, `www.` or trailing slash; indexed per workspace for duplicate checks.                                                                                                                                                           |
+| `import_clients(p_workspace, p_rows)`                 | invoker RPC | Owner/admin; ≤ 2,000 rows in one transaction; skips rows whose normalised website or contact email already exists (in the workspace or earlier in the file) and returns `{created, skipped:[{row, reason}]}`.                                                  |
+| `publish_form_version(p_form, p_fields)`              | invoker RPC | Owner/admin; 1–100 fields. If the current version has responses a new version is created, otherwise the current one is replaced. Section headers are never required.                                                                                           |
+| `save_form_response(p_response, p_answers, p_submit)` | definer RPC | Team with access or the client's portal user. Keys must be field ids of the answered version; file answers must be the client's files; ≤ 200 KB; required fields on submit; frozen for the portal after submit; logs "Intake form submitted" (client-visible). |
+| `fulfil_file_request(p_request, p_file)`              | definer RPC | Team or portal; the request must be open and the file the same client's (portal: a client-visible file they uploaded). Logs "File received".                                                                                                                   |
+| `apply_checklist_template(p_client, p_template)`      | invoker RPC | Copies template items into a new checklist; `due_date = today + offset_days`.                                                                                                                                                                                  |
+| `checklist_items_done`                                | trigger     | Sets/clears `done_by` with `done_at`.                                                                                                                                                                                                                          |
+
+Answers in `form_responses.answers` are keyed by **field id** (not label), so renaming a
+question never breaks old answers and each response keeps its `form_version`.

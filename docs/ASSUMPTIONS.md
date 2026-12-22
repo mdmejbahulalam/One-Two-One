@@ -46,3 +46,18 @@ One line each, with the phase in which the assumption was made.
 - [P2] The Security page's "sessions" list (SITEMAP) is deferred: Supabase Auth exposes no per-session listing to the user; sign-out ends the current session.
 - [P2] The console email adapter can append messages to `EMAIL_CAPTURE_FILE` (dev/E2E only; rejected with `EMAIL_PROVIDER=resend`) so E2E tests can follow invitation links. Supabase Auth's own emails go to Mailpit (port 54324).
 - [P2] Server Action body limit raised to 2 MB so a 1 MB logo plus multipart overhead fits.
+- [P3] The portal is Phase 5, but the Phase 3 exit test needs a slice of it: `/portal/[ws]` (progress, intake forms, file requests with upload) and `/portal/[ws]/forms/[responseId]`. Messages, deliverables and settings stay in Phase 5.
+- [P3] Client hub tabs are sub-routes (`/clients/[id]/contacts` …) instead of `?tab=`, so each tab is a separate server render and link. The Messages tab shows internal (team-only) notes until the client thread arrives with the portal in Phase 5.
+- [P3] Portal sign-in is a one-time link created when the agency sends an intake (Supabase `generateLink`, emailed through our email adapter). `/auth/confirm` verifies it with a POST from a button, not on GET, so link scanners cannot use the token. The link expires per Supabase's OTP expiry (1 hour by default).
+- [P3] Sending an intake to an email that already has an account (for example a contact of two agencies) links that existing account; access is still limited to this client by `portal_access`.
+- [P3] A portal user with access to several clients in the same workspace sees the first one (oldest access). Switching clients in the portal is Phase 5.
+- [P3] Onboarding progress for the agency counts required checklist items + intake responses + non-cancelled file requests. Checklists are internal (no portal policy), so the portal's progress counts only the client's own to-dos (forms and file requests).
+- [P3] Intake answers are keyed by field id. A form version that has responses is never edited: saving starts a new version, and each response keeps the version it answered.
+- [P3] Monthly value is entered as a decimal in the workspace currency and stored in minor units with the currency's decimals (JPY has none). The CSV import uses the workspace currency for every row.
+- [P3] CSV import dedupes by normalised website (scheme, `www.` and trailing slash ignored) or contact email, against active clients and earlier rows of the same file; duplicates are skipped and listed, invalid rows are shown in the preview and never sent. The 2,000-row limit is `CSV_IMPORT_MAX_ROWS`; files over 5 MB are refused in the browser.
+- [P3] CSV export cells starting with `= + - @`, tab or CR get a leading apostrophe (spreadsheet formula injection). The export is a read-only GET under the clients route.
+- [P3] Client search combines full-text (`search_vector`, prefix match) with a trigram-indexed name substring; the list loads up to 2,000 clients and sorts/selects in the browser (server pagination is in LATER).
+- [P3] Database `VALIDATION:` messages (written by us, e.g. `"Goals" is required`) are shown to users; every other database error keeps a generic message.
+- [P3] Upload types are decided from magic bytes; the extension only tells zip from Office files and CSV from TXT. SVG is refused for client files (it can carry script). Metadata is stripped from JPEG (APP1/APP13/COM), PNG and WebP.
+- [P3] The E2E fixture moves Northwind to the Agency plan (Pro allows 25 clients; the 500-row import would exceed it), like the Phase 2 test does for seats.
+- [P3] Clients past the 30-day restore window stay listed in Trash with 0 days left until the `purge` cron job (Phase 6 jobs) hard-deletes them and their files.
