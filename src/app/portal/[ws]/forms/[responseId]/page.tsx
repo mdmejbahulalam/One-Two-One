@@ -44,7 +44,7 @@ export default async function PortalFormPage({
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold">{response.form.name}</h1>
         {response.form.description ? (
-          <p className="whitespace-pre-wrap text-base text-fg-secondary">
+          <p className="text-base whitespace-pre-wrap text-fg-secondary">
             {response.form.description}
           </p>
         ) : null}

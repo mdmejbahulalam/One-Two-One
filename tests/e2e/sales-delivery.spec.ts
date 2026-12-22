@@ -48,6 +48,7 @@ test.describe('Phase 4: get a contract signed, run a project', () => {
     await agency.getByRole('option', { name: 'Local SEO retainer' }).click();
     await newDialog.getByLabel('Title').fill('Local SEO for {{client.name}}');
     await newDialog.getByRole('button', { name: 'Create draft' }).click();
+    await expect(agency).toHaveURL(/\/app\/northwind\/proposals\/[0-9a-f-]{36}$/);
     await expect(
       agency.getByRole('heading', { name: `Local SEO for ${clientName}` }),
     ).toBeVisible();

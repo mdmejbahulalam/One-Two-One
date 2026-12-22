@@ -2,7 +2,7 @@
 @import './tokens.css';
 
 @theme inline {
-  --color-base: var(--bg-base);
+  --color-canvas: var(--bg-base);
   --color-raised: var(--bg-raised);
   --color-panel: var(--bg-panel);
   --color-panel-solid: var(--bg-panel-solid);

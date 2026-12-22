@@ -22,7 +22,7 @@ export function PageTabs({
             href={t.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              '-mb-px border-b-2 border-transparent px-3 py-2 whitespace-nowrap text-base text-fg-secondary no-underline hover:text-fg',
+              '-mb-px border-b-2 border-transparent px-3 py-2 text-base whitespace-nowrap text-fg-secondary no-underline hover:text-fg',
               active && 'border-accent text-fg',
             )}
           >

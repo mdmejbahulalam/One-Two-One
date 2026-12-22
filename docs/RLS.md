@@ -1076,7 +1076,7 @@ using (((bucket_id = 'files'::text) AND (EXISTS ( SELECT 1 FROM files f WHERE (f
 
 ## How this is tested
 
-`supabase/tests/rls/*.sql` (pgTAP, 1,269 assertions) impersonates every seed user with
+`supabase/tests/rls/*.sql` (pgTAP, 1,270 assertions) impersonates every seed user with
 `set local role authenticated` + `request.jwt.claims`, and for every table checks:
 cross-tenant select/insert/update/delete see or affect 0 rows; members see only assigned
 clients and no financial rows; portal users see only their client and no internal rows;

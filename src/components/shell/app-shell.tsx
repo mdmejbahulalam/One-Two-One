@@ -143,7 +143,7 @@ function WorkspaceSwitcher({
             <span className="sr-only">{workspace.name}</span>
           ) : (
             <>
-              <span className="flex-1 truncate font-medium text-base text-fg">
+              <span className="flex-1 truncate text-base font-medium text-fg">
                 {workspace.name}
               </span>
               <ChevronsUpDown className="size-4 text-fg-muted" aria-hidden />
@@ -238,7 +238,7 @@ export function AppShell({
         </Sheet>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border-subtle bg-base/80 px-4 backdrop-blur">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border-subtle bg-canvas/80 px-4 backdrop-blur">
             <Button
               variant="ghost"
               size="icon"

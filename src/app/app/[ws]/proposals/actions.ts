@@ -21,6 +21,7 @@ import { AppError, type ActionResult } from '@/lib/errors';
 import { renderTemplate } from '@/lib/proposals/render';
 import { clientIp, userAgent } from '@/lib/request';
 import { createClient } from '@/lib/supabase/server';
+import type { TablesInsert } from '@/lib/supabase/types';
 import {
   proposalSchema,
   proposalTemplateSchema,
@@ -101,22 +102,24 @@ export async function createProposalAction(
       'workspace.name': ctx.workspace.name,
       today: todayInTimeZone(ctx.workspace.timezone),
     };
+    // `number` is left out: the proposals_zz_number trigger fills it only when it is null.
+    // The generated Insert type marks it required (NOT NULL, no default), hence the assertion.
+    const row: Omit<TablesInsert<'proposals'>, 'number'> = {
+      workspace_id: ctx.workspace.id,
+      client_id: client.id,
+      title: renderTemplate(data.title, vars),
+      summary_md: renderTemplate(body.summary_md, vars),
+      scope_md: renderTemplate(body.scope_md, vars),
+      exclusions_md: renderTemplate(body.exclusions_md, vars),
+      timeline_md: renderTemplate(body.timeline_md, vars),
+      terms_md: renderTemplate(body.terms_md, vars),
+      revision_limit: body.revision_limit,
+      template_id: data.template_id,
+      created_by: ctx.user.id,
+    };
     const { data: created, error } = await supabase
       .from('proposals')
-      .insert({
-        workspace_id: ctx.workspace.id,
-        client_id: client.id,
-        number: 'pending', // replaced by the numbering trigger
-        title: renderTemplate(data.title, vars),
-        summary_md: renderTemplate(body.summary_md, vars),
-        scope_md: renderTemplate(body.scope_md, vars),
-        exclusions_md: renderTemplate(body.exclusions_md, vars),
-        timeline_md: renderTemplate(body.timeline_md, vars),
-        terms_md: renderTemplate(body.terms_md, vars),
-        revision_limit: body.revision_limit,
-        template_id: data.template_id,
-        created_by: ctx.user.id,
-      })
+      .insert(row as TablesInsert<'proposals'>)
       .select('id')
       .single();
     if (error) throw error;

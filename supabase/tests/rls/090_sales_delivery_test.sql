@@ -20,6 +20,12 @@ reset role; select tests.authenticate_as('mia@northwind.test');
 insert into public.proposals (workspace_id, client_id, number, title, currency)
 values ('22222222-0000-4000-8000-000000000001', '33333333-0000-4000-8000-000000000001', 'x', 'Mia draft', 'EUR');
 select is((select currency::text from public.proposals where title = 'Mia draft'), 'USD', 'currency comes from the workspace');
+insert into public.proposals (workspace_id, client_id, title)
+values ('22222222-0000-4000-8000-000000000001', '33333333-0000-4000-8000-000000000001', 'Numbered A'),
+       ('22222222-0000-4000-8000-000000000001', '33333333-0000-4000-8000-000000000001', 'Numbered B');
+select ok((select bool_and(number ~ '^PRO-[0-9]{4,}$') and count(distinct number) = 2
+             from public.proposals where title in ('Numbered A', 'Numbered B')),
+  'proposals inserted without a number get distinct numbers from the trigger');
 select ok(tests.blocked($$ update public.proposals set status = 'sent' where title = 'Mia draft' $$),
   'a member cannot send a proposal');
 reset role; select tests.authenticate_as('owner@northwind.test');

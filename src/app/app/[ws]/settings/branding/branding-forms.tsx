@@ -117,7 +117,7 @@ export function BrandColorForm({
         />
         {valid && text ? (
           <span
-            className="inline-flex h-9 items-center rounded-sm px-4 font-medium text-base"
+            className="inline-flex h-9 items-center rounded-sm px-4 text-base font-medium"
             style={{ background: value, color: text.color }}
           >
             Approve

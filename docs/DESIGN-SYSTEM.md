@@ -6,7 +6,7 @@ the primary action. The client portal uses the same tokens but is calmer: more s
 larger type (16px base, 1.6 line height), no glow, one primary action per screen.
 
 Sources: `src/styles/tokens.css` (CSS variables) and the `@theme inline` block in
-`src/styles/globals.css` (Tailwind utilities such as `bg-base`, `text-fg-secondary`,
+`src/styles/globals.css` (Tailwind utilities such as `bg-canvas`, `text-fg-secondary`,
 `border-border-control`, `text-accent-text`).
 
 ## Colour tokens

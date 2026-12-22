@@ -87,7 +87,7 @@ export default async function TaskPage({
                   <RelativeTime value={c.createdAt} timeZone={ctx.workspace.timezone} />
                   {c.visibility === 'client' ? ' · visible to client' : ''}
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-base">{c.body}</p>
+                <p className="mt-1 text-base whitespace-pre-wrap">{c.body}</p>
               </li>
             ))}
           </ol>
