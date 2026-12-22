@@ -1,5 +1,6 @@
 'use client';
 
+import { formatBytes } from '@/lib/files/format';
 import { UploadCloud } from 'lucide-react';
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { cn } from '@/lib/utils';
@@ -16,11 +17,6 @@ interface FileDropzoneProps {
   onFiles: (files: File[]) => void;
   /** Reported when a file is over the size limit or not an accepted type (client-side hint only; the server re-checks). */
   onReject?: (message: string) => void;
-}
-
-function formatBytes(n: number): string {
-  if (n >= 1024 * 1024) return `${Math.round((n / 1024 / 1024) * 10) / 10} MB`;
-  return `${Math.round(n / 1024)} KB`;
 }
 
 function accepts(file: File, accept?: string): boolean {

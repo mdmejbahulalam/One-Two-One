@@ -1,5 +1,6 @@
 'use client';
 
+import { formatBytes } from '@/lib/files/format';
 import { FileText, Trash2 } from 'lucide-react';
 import { useActionState, useRef, useState, useTransition } from 'react';
 import { FormMessage, SubmitButton } from '@/components/forms/form-status';
@@ -29,12 +30,6 @@ const ACCEPT = Object.values(ALLOWED_FILE_TYPES)
   .flat()
   .map((e) => `.${e}`)
   .join(',');
-
-export function formatBytes(n: number): string {
-  if (n < 1024) return `${String(n)} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
-}
 
 export function FilesManager({
   timeZone,

@@ -36,6 +36,10 @@ interface KanbanBoardProps<C extends KanbanCard> {
   renderCard: (card: C) => ReactNode;
   /** Called when a card is dropped in a column (possibly the same one), with its new index. */
   onMove: (cardId: string, toColumnId: string, toIndex: number) => void;
+  /** Accessible name for a card (read with the Alt+arrow shortcut hint). */
+  cardLabel?: (card: C) => string;
+  /** Names the scrolling board region. */
+  label?: string;
 }
 
 function Column({
@@ -67,7 +71,17 @@ function Column({
   );
 }
 
-function SortableCard({ id, children }: { id: string; children: ReactNode }) {
+function SortableCard({
+  id,
+  label,
+  onStep,
+  children,
+}: {
+  id: string;
+  label?: string;
+  onStep: (delta: -1 | 1) => void;
+  children: ReactNode;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
   });
@@ -81,19 +95,42 @@ function SortableCard({ id, children }: { id: string; children: ReactNode }) {
       )}
       {...attributes}
       {...listeners}
+      aria-label={label}
+      aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+      onKeyDown={(e) => {
+        if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          e.preventDefault();
+          onStep(e.key === 'ArrowLeft' ? -1 : 1);
+          return;
+        }
+        listeners?.onKeyDown?.(e);
+      }}
     >
       {children}
     </div>
   );
 }
 
-/** Drag-and-drop board (mouse, touch and keyboard: Space to lift, arrows to move). */
+/**
+ * Drag-and-drop board (mouse, touch and keyboard: Space to lift, arrows to move, Space to drop;
+ * or Alt+Left/Right to move a focused card to the neighbouring column).
+ */
 export function KanbanBoard<C extends KanbanCard>({
   columns,
   cards,
   renderCard,
   onMove,
+  cardLabel,
+  label = 'Board',
 }: KanbanBoardProps<C>) {
+  /** Alt+Left/Right: move a card to the end of the neighbouring column. */
+  function step(card: C, delta: -1 | 1) {
+    const from = columns.findIndex((c) => c.id === card.columnId);
+    const to = columns[from + delta];
+    if (!to) return;
+    onMove(card.id, to.id, cards.filter((c) => c.columnId === to.id).length);
+  }
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -124,7 +161,12 @@ export function KanbanBoard<C extends KanbanCard>({
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={onDragEnd}>
-      <div className="flex gap-4 overflow-x-auto pb-2">
+      <div
+        className="flex gap-4 overflow-x-auto pb-2"
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+      >
         {columns.map((column) => {
           const columnCards = cards.filter((c) => c.columnId === column.id);
           return (
@@ -134,7 +176,14 @@ export function KanbanBoard<C extends KanbanCard>({
                 strategy={verticalListSortingStrategy}
               >
                 {columnCards.map((card) => (
-                  <SortableCard key={card.id} id={card.id}>
+                  <SortableCard
+                    key={card.id}
+                    id={card.id}
+                    label={cardLabel?.(card)}
+                    onStep={(d) => {
+                      step(card, d);
+                    }}
+                  >
                     {renderCard(card)}
                   </SortableCard>
                 ))}
