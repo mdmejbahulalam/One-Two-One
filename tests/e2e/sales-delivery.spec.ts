@@ -109,12 +109,12 @@ test.describe('Phase 4: get a contract signed, run a project', () => {
     await expect(agency.getByText('Active', { exact: true }).first()).toBeVisible();
     await agency.getByRole('link', { name: `Local SEO for ${clientName}` }).click();
     await expect(
-      agency.getByRole('region', { name: 'Audit' }).or(agency.getByLabel('Audit')),
+      agency.getByRole('region', { name: 'Audit', exact: true }).or(agency.getByLabel('Audit')),
     ).toBeVisible();
     await expectNoSeriousA11yIssues(agency);
 
     // Kanban: move "Crawl site" from To do to In progress with the keyboard.
-    await agency.getByRole('link', { name: 'Board' }).click();
+    await agency.getByRole('link', { name: 'Board', exact: true }).click();
     await expectNoSeriousA11yIssues(agency);
     const card = agency.getByRole('button', { name: 'Crawl site, To do' });
     await card.focus();
@@ -125,7 +125,7 @@ test.describe('Phase 4: get a contract signed, run a project', () => {
     await expect(agency.getByRole('button', { name: 'Crawl site, In progress' })).toBeVisible();
     await agency.reload();
     await expect(
-      agency.getByRole('region', { name: 'In progress' }).getByText('Crawl site'),
+      agency.getByRole('region', { name: 'In progress', exact: true }).getByText('Crawl site'),
     ).toBeVisible();
   });
 });
