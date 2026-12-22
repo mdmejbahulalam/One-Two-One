@@ -11,6 +11,7 @@
 
   --color-border-subtle: var(--border-subtle);
   --color-border-strong: var(--border-strong);
+  --color-border-control: var(--border-control);
 
   --color-fg: var(--text-primary);
   --color-fg-secondary: var(--text-secondary);
@@ -30,6 +31,7 @@
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-danger-solid: var(--danger-solid);
+  --color-on-danger-solid: var(--on-danger-solid);
   --color-info: var(--info);
   --color-info-bg: var(--info-bg);
 

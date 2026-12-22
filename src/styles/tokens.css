@@ -17,6 +17,7 @@
   /* Borders */
   --border-subtle: rgb(186 167 255 / 0.1);
   --border-strong: rgb(186 167 255 / 0.22);
+  --border-control: #696e77; /* slate9: form-control boundaries need >= 3:1 (WCAG 1.4.11) */
 
   /* Text (Radix slate dark) */
   --text-primary: #edeef0;
@@ -25,7 +26,7 @@
 
   /* Brand (Radix violet / iris dark) */
   --accent: #6e56cf;
-  --accent-hover: #7d66d9;
+  --accent-hover: #6550b9; /* violet8: spec had violet10 #7d66d9, white on it is 4.40:1 (< 4.5) */
   --accent-text: #baa7ff;
   --accent-soft: #291f43;
   --link: #b1a9ff;
@@ -38,7 +39,8 @@
   --warning-bg: #302008;
   --danger: #ff977d;
   --danger-bg: #391714;
-  --danger-solid: #e54d2e;
+  --danger-solid: #e54d2e; /* fills and icons; text on it uses --on-danger-solid */
+  --on-danger-solid: #070b1a;
   --info: #75c7f0;
   --info-bg: #112840;
 
