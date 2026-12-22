@@ -63,7 +63,6 @@ jobs:
       - name: Generated types are committed and current
         run: |
           pnpm db:types
-          pnpm exec prettier --write src/lib/supabase/types.ts >/dev/null 2>&1 || true
           git diff --exit-code -- src/lib/supabase/types.ts
 
       - name: pgTAP (RLS + immutability)
