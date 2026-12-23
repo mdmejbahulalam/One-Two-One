@@ -858,6 +858,57 @@ export type Database = {
           },
         ];
       };
+      data_exports: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          error: string | null;
+          expires_at: string | null;
+          id: string;
+          requested_by: string | null;
+          size_bytes: number | null;
+          status: Database['public']['Enums']['export_status'];
+          storage_path: string | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          error?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          requested_by?: string | null;
+          size_bytes?: number | null;
+          status?: Database['public']['Enums']['export_status'];
+          storage_path?: string | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          error?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          requested_by?: string | null;
+          size_bytes?: number | null;
+          status?: Database['public']['Enums']['export_status'];
+          storage_path?: string | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'data_exports_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       deliverable_reviews: {
         Row: {
           client_id: string;
@@ -3163,6 +3214,7 @@ export type Database = {
       accept_proposal: { Args: { p_proposal: string }; Returns: string };
       apply_checklist_template: { Args: { p_client: string; p_template: string }; Returns: string };
       attach_contract_pdf: { Args: { p_contract: string; p_file: string }; Returns: undefined };
+      cancel_workspace_deletion: { Args: { p_ws: string }; Returns: undefined };
       create_project_from_template: {
         Args: { p_client: string; p_name: string; p_start: string; p_template: string };
         Returns: string;
@@ -3245,6 +3297,17 @@ export type Database = {
           workspace_name: string;
         }[];
       };
+      job_apply_subscription: {
+        Args: {
+          p_customer: string;
+          p_period_end: string;
+          p_plan: string;
+          p_status: Database['public']['Enums']['subscription_status'];
+          p_subscription: string;
+          p_ws: string;
+        };
+        Returns: undefined;
+      };
       job_claim_emails: {
         Args: { p_limit: number };
         Returns: {
@@ -3274,6 +3337,28 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      job_claim_exports: {
+        Args: { p_limit: number };
+        Returns: {
+          attempts: number;
+          created_at: string;
+          error: string | null;
+          expires_at: string | null;
+          id: string;
+          requested_by: string | null;
+          size_bytes: number | null;
+          status: Database['public']['Enums']['export_status'];
+          storage_path: string | null;
+          updated_at: string;
+          workspace_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'data_exports';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       job_generate_due_invoices: { Args: { p_limit: number }; Returns: number };
       job_mark_overdue_invoices: { Args: Record<PropertyKey, never>; Returns: number };
       job_purge_deleted: {
@@ -3289,6 +3374,8 @@ export type Database = {
         Args: { p_reassign_to?: string; p_user: string; p_workspace: string };
         Returns: undefined;
       };
+      request_workspace_deletion: { Args: { p_confirm: string; p_ws: string }; Returns: string };
+      request_workspace_export: { Args: { p_ws: string }; Returns: string };
       review_deliverable: {
         Args: {
           p_decision: Database['public']['Enums']['qc_decision'];
@@ -3330,6 +3417,7 @@ export type Database = {
       deliverable_status:
         'draft' | 'qc_pending' | 'qc_passed' | 'shared' | 'approved' | 'changes_requested';
       email_status: 'queued' | 'sending' | 'sent' | 'failed';
+      export_status: 'queued' | 'running' | 'ready' | 'failed' | 'expired';
       file_request_status: 'open' | 'fulfilled' | 'cancelled';
       form_response_status: 'draft' | 'submitted';
       intake_field_type:
@@ -3488,6 +3576,7 @@ export const Constants = {
         'changes_requested',
       ],
       email_status: ['queued', 'sending', 'sent', 'failed'],
+      export_status: ['queued', 'running', 'ready', 'failed', 'expired'],
       file_request_status: ['open', 'fulfilled', 'cancelled'],
       form_response_status: ['draft', 'submitted'],
       intake_field_type: [
