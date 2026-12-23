@@ -6,9 +6,10 @@ import { createClient } from '@/lib/supabase/server';
  * File download (spec §9): the only way to read a stored file. The files row is read with
  * the caller's RLS client (team with access to the client, or that client's portal users
  * for client-visible files), then a 5-minute signed URL is issued and the browser is
- * redirected to it. Read-only GET.
+ * redirected to it. Read-only GET. `?inline=1` omits the attachment disposition so images
+ * and PDFs can be previewed in the page (Phase 5 deliverable review).
  */
-export async function GET(_request: Request, { params }: RouteContext<'/api/files/[id]'>) {
+export async function GET(request: Request, { params }: RouteContext<'/api/files/[id]'>) {
   const { id } = await params;
   const notFound = () => new NextResponse('Not found', { status: 404 });
   if (!/^[0-9a-f-]{36}$/i.test(id)) return notFound();
@@ -24,7 +25,11 @@ export async function GET(_request: Request, { params }: RouteContext<'/api/file
   if (!file) return notFound();
   const { data, error } = await supabase.storage
     .from(STORAGE_BUCKET)
-    .createSignedUrl(file.storage_path, SIGNED_URL_TTL_SECONDS, { download: file.name });
+    .createSignedUrl(
+      file.storage_path,
+      SIGNED_URL_TTL_SECONDS,
+      new URL(request.url).searchParams.get('inline') === '1' ? {} : { download: file.name },
+    );
   if (error) return notFound();
   const res = NextResponse.redirect(data.signedUrl, 303);
   res.headers.set('cache-control', 'private, no-store');

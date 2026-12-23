@@ -3,7 +3,16 @@ import { navItems } from './nav';
 
 describe('navItems', () => {
   it('shows Onboarding and Settings to owners and admins only', () => {
-    const full = ['Home', 'Clients', 'Proposals', 'Projects', 'My tasks', 'Onboarding', 'Settings'];
+    const full = [
+      'Home',
+      'Clients',
+      'Proposals',
+      'Projects',
+      'Approvals',
+      'My tasks',
+      'Onboarding',
+      'Settings',
+    ];
     expect(navItems('acme', 'owner').map((i) => i.label)).toEqual(full);
     expect(navItems('acme', 'admin').map((i) => i.label)).toEqual(full);
     expect(navItems('acme', 'member').map((i) => i.label)).toEqual([
@@ -11,6 +20,7 @@ describe('navItems', () => {
       'Clients',
       'Proposals',
       'Projects',
+      'Approvals',
       'My tasks',
     ]);
   });
@@ -21,6 +31,7 @@ describe('navItems', () => {
       '/app/acme/clients',
       '/app/acme/proposals',
       '/app/acme/projects',
+      '/app/acme/approvals',
       '/app/acme/tasks',
       '/app/acme/onboarding/forms',
       '/app/acme/settings/general',

@@ -1,10 +1,12 @@
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Circle } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { RelativeTime } from '@/components/ui/relative-time';
 import { getProgressData } from '@/features/clients/hub';
+import { type AttentionItem, getPortalHome } from '@/features/portal/home';
 import { requirePortal } from '@/features/portal/session';
 import { onboardingProgress } from '@/lib/onboarding/progress';
 import { createClient } from '@/lib/supabase/server';
@@ -13,17 +15,21 @@ import { FileRequestUpload } from './file-request-upload';
 
 export const metadata: Metadata = { title: 'Your portal' };
 
+const ATTENTION_LABELS: Record<AttentionItem['kind'], string> = {
+  deliverable: 'Deliverable',
+  change: 'Change request',
+  proposal: 'Proposal',
+  contract: 'Contract',
+  invoice: 'Invoice',
+  file: 'File request',
+  form: 'Form',
+};
+
 export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) {
   const { ws } = await params;
   const ctx = await requirePortal(ws);
   const supabase = await createClient();
-  const [
-    progressData,
-    { data: responses },
-    { data: requests },
-    { data: proposals },
-    { data: contracts },
-  ] = await Promise.all([
+  const [progressData, { data: responses }, { data: requests }, home] = await Promise.all([
     getProgressData(ctx.client.id),
     supabase
       .from('form_responses')
@@ -36,17 +42,7 @@ export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) 
       .eq('client_id', ctx.client.id)
       .neq('status', 'cancelled')
       .order('created_at'),
-    supabase
-      .from('proposals')
-      .select('id, title, status')
-      .eq('client_id', ctx.client.id)
-      .in('status', ['sent', 'viewed'])
-      .order('sent_at', { ascending: false }),
-    supabase
-      .from('contracts')
-      .select('id, number, status, body_snapshot')
-      .eq('client_id', ctx.client.id)
-      .order('created_at', { ascending: false }),
+    getPortalHome(ws, ctx.client.id),
   ]);
   const progress = onboardingProgress(progressData);
   const slug = ctx.workspace.slug;
@@ -66,43 +62,89 @@ export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) 
         </p>
       </section>
 
-      {(proposals ?? []).length + (contracts ?? []).length > 0 ? (
-        <section aria-labelledby="sales-heading" className="flex flex-col gap-3">
-          <h2 id="sales-heading" className="text-lg font-semibold">
-            Proposals and contracts
-          </h2>
-          <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle">
-            {(proposals ?? []).map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-3 p-3">
-                <span className="min-w-0 flex-1 font-medium">{p.title}</span>
-                <Button asChild variant="primary" size="sm">
-                  <Link href={`/portal/${slug}/proposals/${p.id}`}>
-                    Review proposal<span className="sr-only"> {p.title}</span>
-                  </Link>
-                </Button>
+      <section aria-labelledby="attention-heading" className="flex flex-col gap-3">
+        <h2 id="attention-heading" className="text-lg font-semibold">
+          Needs your attention
+        </h2>
+        {home.items.length === 0 ? (
+          <p className="text-base text-fg-secondary">
+            Nothing waiting for you. We will let you know.
+          </p>
+        ) : (
+          <ul
+            className="divide-y divide-border-subtle rounded-lg border border-border-subtle"
+            data-testid="attention-list"
+          >
+            {home.items.map((item) => (
+              <li key={item.key} className="flex flex-wrap items-center gap-3 p-3">
+                <span className="text-sm text-fg-muted">{ATTENTION_LABELS[item.kind]}</span>
+                <span className="min-w-0 flex-1 font-medium">{item.title}</span>
+                {item.href ? (
+                  <Button asChild variant="primary" size="sm">
+                    <Link href={item.href}>
+                      {item.action}
+                      <span className="sr-only"> {item.title}</span>
+                    </Link>
+                  </Button>
+                ) : (
+                  <span className="text-sm text-fg-secondary">{item.action}</span>
+                )}
               </li>
             ))}
-            {(contracts ?? []).map((c) => {
-              const title = (c.body_snapshot as { title?: string }).title ?? c.number;
-              return (
-                <li key={c.id} className="flex flex-wrap items-center gap-3 p-3">
-                  <span className="min-w-0 flex-1 font-medium">{title}</span>
-                  {c.status === 'sent' ? (
-                    <Button asChild variant="primary" size="sm">
-                      <Link href={`/portal/${slug}/contracts/${c.id}`}>
-                        Sign contract<span className="sr-only"> {title}</span>
-                      </Link>
-                    </Button>
-                  ) : (
-                    <Link href={`/portal/${slug}/contracts/${c.id}`}>
-                      {c.status === 'signed' ? 'Signed' : 'View'}
-                      <span className="sr-only"> contract {title}</span>
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
           </ul>
+        )}
+      </section>
+
+      {home.projects.length > 0 ? (
+        <section aria-labelledby="projects-heading" className="flex flex-col gap-3">
+          <h2 id="projects-heading" className="text-lg font-semibold">
+            Your projects
+          </h2>
+          {home.projects.map((p) => {
+            const done = p.milestones.filter((m) => m.done).length;
+            const percent = p.milestones.length
+              ? Math.round((done / p.milestones.length) * 100)
+              : 0;
+            return (
+              <article
+                key={p.id}
+                aria-labelledby={`project-${p.id}`}
+                className="flex flex-col gap-3 rounded-lg border border-border-subtle p-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 id={`project-${p.id}`} className="font-semibold">
+                    {p.name}
+                  </h3>
+                  {p.endDate ? (
+                    <span className="text-sm text-fg-muted">Planned to finish {p.endDate}</span>
+                  ) : null}
+                </div>
+                {p.milestones.length > 0 ? (
+                  <>
+                    <ProgressBar value={percent} label={`${p.name} progress`} />
+                    <ol className="flex flex-col gap-1">
+                      {p.milestones.map((m) => (
+                        <li key={m.id} className="flex items-center gap-2 text-base">
+                          {m.done ? (
+                            <CheckCircle2 className="size-4 text-success" aria-hidden />
+                          ) : (
+                            <Circle className="size-4 text-fg-muted" aria-hidden />
+                          )}
+                          <span className="flex-1">
+                            {m.title}
+                            <span className="sr-only">{m.done ? ' (done)' : ' (to do)'}</span>
+                          </span>
+                          {m.due ? <span className="text-sm text-fg-muted">{m.due}</span> : null}
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                ) : (
+                  <p className="text-sm text-fg-secondary">Milestones will appear here.</p>
+                )}
+              </article>
+            );
+          })}
         </section>
       ) : null}
 
@@ -169,6 +211,26 @@ export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) 
                     upload={fulfilFileRequestAction.bind(null, slug, r.id)}
                   />
                 ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="activity-heading" className="flex flex-col gap-3">
+        <h2 id="activity-heading" className="text-lg font-semibold">
+          Recent activity
+        </h2>
+        {home.activity.length === 0 ? (
+          <p className="text-base text-fg-secondary">No activity yet.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {home.activity.map((a) => (
+              <li key={a.id} className="flex flex-wrap gap-2 text-base">
+                <span className="flex-1">{a.subject}</span>
+                <span className="text-sm text-fg-muted">
+                  <RelativeTime value={a.created_at} timeZone={ctx.workspace.timezone} />
+                </span>
               </li>
             ))}
           </ul>

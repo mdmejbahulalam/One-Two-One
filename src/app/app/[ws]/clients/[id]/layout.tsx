@@ -20,6 +20,7 @@ export default async function ClientLayout({
     { label: 'Onboarding', href: `${base}/onboarding` },
     { label: 'Proposals', href: `${base}/proposals` },
     { label: 'Projects', href: `${base}/projects` },
+    { label: 'Changes', href: `${base}/changes` },
     { label: 'Files', href: `${base}/files` },
     { label: 'Messages', href: `${base}/messages` },
     { label: 'Activity', href: `${base}/activity` },

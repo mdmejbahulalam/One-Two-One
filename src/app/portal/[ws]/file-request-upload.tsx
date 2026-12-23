@@ -9,9 +9,12 @@ import type { ActionResult } from '@/lib/errors';
 export function FileRequestUpload({
   title,
   upload,
+  success,
 }: {
   title: string;
   upload: (fd: FormData) => Promise<ActionResult<unknown>>;
+  /** Toast after upload; defaults to thanking for the requested file. */
+  success?: string;
 }) {
   const id = useId();
   const [error, setError] = useState<string | null>(null);
@@ -21,12 +24,15 @@ export function FileRequestUpload({
       className="flex flex-wrap items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        const fd = new FormData(e.currentTarget);
+        const formEl = e.currentTarget;
+        const fd = new FormData(formEl);
         setError(null);
         start(async () => {
           const r = await upload(fd);
-          if (r.ok) toast.success(`Thanks! We received "${title}".`);
-          else setError(r.error.message);
+          if (r.ok) {
+            toast.success(success ?? `Thanks! We received "${title}".`);
+            formEl.reset();
+          } else setError(r.error.message);
         });
       }}
     >

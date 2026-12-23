@@ -1,7 +1,7 @@
 import { hasRole, type MemberRole } from '@/lib/auth/roles';
 
 export type NavIcon =
-  'home' | 'clients' | 'proposals' | 'projects' | 'tasks' | 'onboarding' | 'settings';
+  'home' | 'clients' | 'proposals' | 'projects' | 'approvals' | 'tasks' | 'onboarding' | 'settings';
 
 export interface NavItem {
   label: string;
@@ -20,6 +20,7 @@ export function navItems(slug: string, role: MemberRole): NavItem[] {
     { label: 'Clients', href: `${base}/clients`, icon: 'clients' },
     { label: 'Proposals', href: `${base}/proposals`, icon: 'proposals' },
     { label: 'Projects', href: `${base}/projects`, icon: 'projects' },
+    { label: 'Approvals', href: `${base}/approvals`, icon: 'approvals' },
     { label: 'My tasks', href: `${base}/tasks`, icon: 'tasks' },
   ];
   if (hasRole(role, ['owner', 'admin'])) {

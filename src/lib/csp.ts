@@ -26,7 +26,8 @@ export function buildCsp(opts: {
     ['img-src', ["'self'", 'blob:', 'data:', supabase]],
     ['font-src', ["'self'"]],
     ['connect-src', ["'self'", supabase, ...(opts.dev ? ['ws:'] : [])]],
-    ['frame-src', ["'none'"]],
+    // Inline PDF preview of a deliverable: a 5-minute signed storage URL.
+    ['frame-src', [supabase]],
     ['object-src', ["'none'"]],
     ['base-uri', ["'self'"]],
     ['form-action', ["'self'"]],
