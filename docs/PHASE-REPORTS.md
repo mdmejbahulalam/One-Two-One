@@ -349,3 +349,85 @@ CSP `frame-src` for PDF preview).
 ### Next phase
 
 Phase 6 — invoicing and payments, notifications and jobs, dashboard KPIs.
+
+## Phase 6 — Invoicing, notifications, dashboard and jobs — 2026-12-23
+
+### Commands run
+
+- `pnpm test:rls:local` — 1,377 pgTAP assertions in 12 files pass (new:
+  `110_invoicing_notifications_test.sql`, 68).
+- `pnpm db:check-rls`, `pnpm db:types:local`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`,
+  `pnpm test` (182 unit tests: invoice rules, Stripe signatures, email templates), `pnpm build`.
+- CI on `c26e84f`: green — unit, pgTAP, integration and all 19 Playwright tests (including
+  `tests/e2e/invoicing.spec.ts`) pass with no retries. Earlier runs showed two retries because
+  parallel sign-ins hit the sign-in rate limit; the E2E sign-in helper now clears the counters.
+
+### What works
+
+- **Invoices** (owner/admin; members get 404 and 0 rows): list with status filters, new invoice
+  from scratch, from an accepted proposal's fees or from approved unbilled change requests;
+  draft editor with lines, tax rate, net 7/14/30 terms, notes and live totals; send (needs
+  lines and a positive total, stores a branded PDF, emails the billing contacts, locks the
+  invoice); void instead of delete after sending; delete drafts; live PDF download.
+- **Payments**: partial manual payments (append-only, AAL2 when MFA is enrolled); status is
+  derived (Sent → Part paid → Paid, Overdue after the due date). With
+  `PAYMENTS_PROVIDER=stripe` the portal shows "Pay" (Stripe Checkout for what is still due)
+  and the signed webhook records the payment once per event id.
+- **Recurring invoices** with month-end-safe dates, optional automatic sending, pause and end
+  date; **reminders** on workspace-configurable days that stop when paid.
+- **Portal**: Invoices tab, invoice detail with payments and PDF; Home links unpaid invoices.
+- **Notifications**: events for assignments, due tomorrow, QC, client decisions, messages,
+  change requests, proposals viewed/signed, invoices sent/paid/overdue, intake and accepted
+  invitations; a Realtime unread bell, the notifications page (mark read / all read), a
+  per-user event × channel matrix with a daily digest, and portal preferences honoured.
+- **Email outbox** worker with templates, a 7-day signed PDF link, retries with exponential
+  backoff and idempotency keys.
+- **Jobs**: `/api/cron/[job]` for invoices-overdue, invoices-recurring, reminders,
+  email-outbox and purge, each idempotent, batched and recorded in `jobs_runs`;
+  `vercel.json` schedules them.
+- **Dashboard**: tiles (active clients, overdue tasks, pending approvals, renewals in 30 days,
+  unpaid total and MRR for owners/admins) linking to pre-filtered lists, and tables for
+  overdue tasks (mine/all), work waiting for the client, invoices due this week and renewals.
+- **Audit log** page for owners/admins; sending, voiding and payments are audited.
+- **Exit gate**: the E2E creates an invoice, sends it, delivers its email through the cron
+  worker, records a partial then a full payment, the client sees Paid in the portal and the
+  admin has the paid notification; dashboard tiles match the database (E2E and pgTAP).
+
+### What is missing / deferred
+
+- Credit notes and discounts, Stripe refunds and disputes, per-client reminder schedules and
+  multi-currency dashboard totals (`docs/LATER.md`).
+- The dashboard's 300 ms budget is met by indexed, `limit 10` RPCs, but has not been measured
+  against production-sized data.
+- Migration `0022` is not yet applied to the hosted Supabase project (needs your go-ahead).
+  Vercel needs `CRON_SECRET` (and Stripe keys if you turn Stripe on) in its environment.
+
+### Assumptions
+
+See the `[P6]` lines in `docs/ASSUMPTIONS.md` (email channel = in-app plus email, billing
+recipients, positive lines, PDF snapshot at send, reminder days, anchor day, GET cron with a
+bearer secret, Stripe over fetch, the `(admin)` settings group, dashboard definitions).
+
+### Security notes
+
+- Members have no invoice, payment or schedule policies, and the dashboard RPCs return null
+  money for them; portal users read only their client's sent invoices and cannot write.
+- Job functions are reachable only through service-role-only `public.job_*` wrappers; the
+  cron route checks the bearer secret in constant time. The service role is used only in
+  `src/app/api/cron/**` and `src/app/api/webhooks/**`, with tenancy re-checked in code.
+- The Stripe webhook verifies the HMAC signature with a 5-minute tolerance, ignores other
+  events, and is idempotent through the unique `payments.external_id`.
+- Triggers queue emails instead of sending them, so no secrets or network calls run in the
+  database. Error messages from jobs are truncated and never include payloads.
+- The CSP `connect-src` adds the Supabase websocket origin for Realtime only.
+- New rate limit: checkout 10/min per user.
+
+### Known issues
+
+- Signed PDFs use the standard Latin-1 font (as in Phase 4); non-Latin names print as `?`.
+- Realtime needs the `notifications` table in the `supabase_realtime` publication; the
+  migration adds it when the publication exists.
+
+### Next phase
+
+Phase 7: SaaS billing and plans, data export and workspace deletion, and launch hardening.
