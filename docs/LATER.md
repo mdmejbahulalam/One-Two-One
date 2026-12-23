@@ -18,3 +18,9 @@ Seams are designed in; no code is built for these yet. TODOs live only in this f
 - **Stripe refunds and disputes** — the webhook records `checkout.session.completed` only; handle `charge.refunded` / `charge.dispute.created` as negative adjustments.
 - **Per-client reminder schedules and reminder email preview** — reminders use the workspace's days for every client.
 - **Multi-currency dashboard totals** — unpaid total and MRR assume the workspace currency.
+- **Exports bigger than 25 MB** — the `files` bucket caps objects at 25 MB; give exports their own bucket with a higher limit, and stream the ZIP instead of building it in memory.
+- **File contents in the export** — the export lists files in a manifest; add an option that copies the objects into the archive.
+- **Proration preview and invoices list on Billing** — plan changes after the first one happen in Stripe's Customer Portal.
+- **Stripe cancellation on workspace deletion** — cancel an active subscription automatically when the purge deletes a workspace.
+- **Cursor pagination everywhere** — the clients table (virtualised, 2,000 rows), client activity and messages (latest 200) still load a window instead of pages.
+- **Full keyboard-only golden path** — extend the keyboard spec from client creation to the portal and invoicing steps.

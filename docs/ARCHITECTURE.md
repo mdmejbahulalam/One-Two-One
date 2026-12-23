@@ -220,6 +220,15 @@ Every page is rendered per request (the root layout reads headers), which nonces
 | E2E + a11y    | Playwright + axe (`tests/e2e`)           | CI (auth flows need the Supabase stack + Mailpit); auth pages also locally     |
 | Lighthouse    | `scripts/lighthouse-shell.mts`           | CI: accessibility ≥ 95 on the agency shell                                     |
 
+## Billing and data rights (Phase 7)
+
+- **Plans**: `src/config/plans.ts` and the `plans` table define limits; triggers raise `PLAN_LIMIT` on new creates only, so a downgrade never deletes data. `PlanLimitDialog` (mounted in the workspace shell) opens for that error from any form (`FormMessage`) or toast.
+- **Billing page** (owner): usage from `usage_counters`; with `PAYMENTS_PROVIDER=stripe` and a Price id, "Switch to" opens Stripe Checkout (`mode=subscription`) or, once subscribed, the Customer Portal. The webhook applies `customer.subscription.*` and subscription checkouts through `public.job_apply_subscription` (service role), which audits `billing.plan_changed`. Manual mode: `pnpm plan:set`.
+- **Export**: `request_workspace_export` (owner/admin, AAL2 if enrolled, audited) queues a `data_exports` row; the `exports` cron job (`src/features/workspace/data-rights/export.ts`, service role, every query filtered by the row's workspace) builds a stored ZIP with `src/lib/zip.ts`, uploads it to `{ws}/exports/`, and emails a link to `/app/[ws]/settings/data/exports/[id]`, which re-checks the role and redirects to a 60-second signed URL.
+- **Deletion**: `request_workspace_deletion` / `cancel_workspace_deletion` (owner, typed name, AAL2) set `deletion_requested_at` through a guarded flag; the purge job hard-deletes after 7 days and removes the storage objects.
+- **Observability**: `src/lib/log.ts` writes one JSON line per event with personal fields redacted; `src/lib/adapters/errors` is the error-tracking adapter (log line, plus Sentry by envelope POST when `SENTRY_DSN` is set), wired into `instrumentation.ts` `onRequestError`, `runAction` and the cron route. Error boundaries (`error.tsx`, `global-error.tsx`) show only the error digest.
+- **Pagination**: `src/lib/pagination.ts` (opaque base64url keyset cursors, validated on read) and `CursorPager`.
+
 ## Dependencies (one line each)
 
 Runtime:
@@ -241,6 +250,8 @@ Runtime:
 | `papaparse`                                                      | CSV import/export for clients and data export.                                         |
 | `lucide-react`                                                   | Icon set required by §8.4.                                                             |
 | `server-only`                                                    | Build fails if server modules (admin client, env) leak into client bundles.            |
+
+Phase 7 adds no dependency: the export ZIP writer (`src/lib/zip.ts`), Stripe subscription calls and the Sentry envelope are small `fetch`/byte-level code.
 
 Development:
 

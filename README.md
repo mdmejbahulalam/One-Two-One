@@ -48,6 +48,7 @@ workspace (Pro) or change the plan in the database to try invitations.
 | `pnpm test:e2e`         | Playwright + axe (runs `pnpm start`; build first). Auth flows need the stack |
 | `pnpm db:reset`         | Re-create the local database from migrations + seed                          |
 | `pnpm db:types`         | Regenerate `src/lib/supabase/types.ts` from the local stack                  |
+| `pnpm plan:set`         | Operator script: set a workspace's plan (manual billing; service role env)   |
 
 ### Without Docker
 
@@ -77,4 +78,4 @@ All seed users have the password `Password123!`. Never use these outside local d
 ## Docs
 
 `docs/ARCHITECTURE.md`, `docs/SITEMAP.md`, `docs/SCHEMA.md`, `docs/RLS.md`, `docs/DESIGN-SYSTEM.md`,
-`docs/ASSUMPTIONS.md`, `docs/LATER.md`, `docs/PHASE-REPORTS.md`.
+`docs/ASSUMPTIONS.md`, `docs/LATER.md`, `docs/PHASE-REPORTS.md`, `docs/DEPLOYMENT.md` (production setup, smoke test, rollback).

@@ -78,6 +78,7 @@ exists, so there are no dead links.
 | `/app/[ws]/_dev/ui`                       | Component gallery (development only, 404 in production)                                                                                                    | all                                      | 2     |
 | `/app/[ws]/settings/billing`              | SaaS plan and usage                                                                                                                                        | owner                                    | 7     |
 | `/app/[ws]/settings/data`                 | Export, workspace deletion                                                                                                                                 | owner (delete), admin (export)           | 7     |
+| `/app/[ws]/settings/data/exports/[id]`    | Export download (redirects to a 60-second signed URL)                                                                                                      | owner, admin                             | 7     |
 | `/app/[ws]/settings/audit-log`            | Audit log                                                                                                                                                  | owner, admin                             | 6     |
 | `/app/[ws]/settings/trash`                | Restore soft-deleted items                                                                                                                                 | owner, admin                             | 3     |
 

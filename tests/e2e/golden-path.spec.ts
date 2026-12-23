@@ -232,8 +232,14 @@ test.describe('Section 13: golden path', () => {
     const projectUrl = member.url().split('?')[0] ?? '';
     await member.getByRole('combobox', { name: 'Status of Crawl site' }).click();
     await member.getByRole('option', { name: 'Done' }).click();
-    await member.reload();
-    await expect(member.getByRole('combobox', { name: 'Status of Crawl site' })).toHaveText('Done');
+    // The status saves in the background and the list refreshes; poll the stored value.
+    await expect(async () => {
+      await member.reload();
+      await expect(member.getByRole('combobox', { name: 'Status of Crawl site' })).toHaveText(
+        'Done',
+        { timeout: 1_000 },
+      );
+    }).toPass({ timeout: 20_000 });
 
     // 7. The member adds a deliverable; the owner passes QC and shares it; the client approves.
     const deliverable = `Local SEO audit ${stamp}`;

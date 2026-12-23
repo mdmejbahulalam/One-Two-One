@@ -314,3 +314,15 @@ comment, reason)` → draft invoice id or null; `public.withdraw_change_request(
 - Dashboard (security invoker, members get null money): `dashboard_tiles`,
   `dashboard_overdue_tasks(ws, mine)`, `dashboard_awaiting_client`, `dashboard_invoices_due`,
   `dashboard_renewals`. `notifications` is in the `supabase_realtime` publication.
+
+## Billing and data rights — `0023_phase7_billing_data_rights.sql`
+
+| Object                                                                                                                                             | Purpose                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `data_exports` (id, workspace_id, requested_by, status queued/running/ready/failed/expired, storage_path, size_bytes, expires_at, error, attempts) | Export requests and their archive. Select owner/admin; written only by the RPC and the job.                                           |
+| `request_workspace_export(ws)`                                                                                                                     | Owner/admin, AAL2 if enrolled; reuses an open request; audits `workspace.export_requested`.                                           |
+| `request_workspace_deletion(ws, confirm)` / `cancel_workspace_deletion(ws)`                                                                        | Owner only, AAL2, the typed name must match; set/clear `deletion_requested_at`; audited.                                              |
+| `app.guard_workspace_update`                                                                                                                       | Now lets `deletion_requested_at` change only through those RPCs (`app.workspace_deletion` flag).                                      |
+| `app.purge_deleted`                                                                                                                                | Also hard-deletes workspaces 7 days after the deletion request and expires export archives (returns their paths for storage removal). |
+| `job_claim_exports(limit)`, `job_apply_subscription(ws, plan, status, period_end, customer, subscription)`                                         | Service-role wrappers for the exports job and the Stripe webhook / `plan:set` script.                                                 |
+| `subscriptions_audit` trigger                                                                                                                      | Audits plan and status changes as `billing.plan_changed`.                                                                             |

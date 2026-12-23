@@ -2,7 +2,7 @@
 
 import { Dialog as D } from 'radix-ui';
 import { X } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export const Dialog = D.Root;
@@ -16,8 +16,13 @@ export function DialogContent({
   description,
   children,
   className,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof D.Content> & { title: ReactNode; description?: ReactNode }) {
+  // Dialogs opened from state (no Radix Trigger) would drop focus on close; return it to
+  // whatever had focus when the dialog opened (WCAG 2.4.3).
+  const opener = useRef<HTMLElement | null>(null);
   return (
     <D.Portal>
       <D.Overlay className={overlay} />
@@ -27,6 +32,18 @@ export function DialogContent({
           className,
         )}
         {...(description ? {} : { 'aria-describedby': undefined })}
+        onOpenAutoFocus={(e) => {
+          opener.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          onOpenAutoFocus?.(e);
+        }}
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e);
+          const el = opener.current;
+          if (e.defaultPrevented || !el?.isConnected || el === document.body) return;
+          e.preventDefault();
+          el.focus();
+        }}
         {...props}
       >
         <div className="flex flex-col gap-1 pr-8">
