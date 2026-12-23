@@ -3245,6 +3245,44 @@ export type Database = {
           workspace_name: string;
         }[];
       };
+      job_claim_emails: {
+        Args: { p_limit: number };
+        Returns: {
+          attempts: number;
+          created_at: string;
+          data: NonNullable<Json>;
+          html: string | null;
+          id: string;
+          idempotency_key: string;
+          last_error: string | null;
+          next_attempt_at: string;
+          provider_message_id: string | null;
+          sent_at: string | null;
+          status: Database['public']['Enums']['email_status'];
+          subject: string;
+          tag: string | null;
+          template: string | null;
+          text: string | null;
+          to_email: string;
+          updated_at: string;
+          workspace_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'email_outbox';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      job_generate_due_invoices: { Args: { p_limit: number }; Returns: number };
+      job_mark_overdue_invoices: { Args: Record<PropertyKey, never>; Returns: number };
+      job_purge_deleted: {
+        Args: { p_limit: number };
+        Returns: {
+          storage_path: string;
+        }[];
+      };
+      job_queue_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       mark_proposal_viewed: { Args: { p_proposal: string }; Returns: undefined };
       publish_form_version: { Args: { p_fields: Json; p_form: string }; Returns: number };
       remove_member: {

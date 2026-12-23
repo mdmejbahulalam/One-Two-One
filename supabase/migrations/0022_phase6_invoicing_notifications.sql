@@ -925,3 +925,39 @@ begin
   end if;
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Job entry points for /api/cron/[job]. The app schema is not exposed over the API, so
+-- these thin public wrappers are; only the service role may execute them.
+-- ---------------------------------------------------------------------------
+create or replace function public.job_claim_emails(p_limit int)
+returns setof public.email_outbox
+language sql set search_path = ''
+as $$ select * from app.claim_emails(p_limit) $$;
+
+create or replace function public.job_generate_due_invoices(p_limit int)
+returns int
+language sql set search_path = ''
+as $$ select app.generate_due_invoices(p_limit) $$;
+
+create or replace function public.job_mark_overdue_invoices()
+returns int
+language sql set search_path = ''
+as $$ select app.mark_overdue_invoices() $$;
+
+create or replace function public.job_queue_reminders()
+returns int
+language sql set search_path = ''
+as $$ select app.queue_reminders() $$;
+
+create or replace function public.job_purge_deleted(p_limit int)
+returns table (storage_path text)
+language sql set search_path = ''
+as $$ select * from app.purge_deleted(p_limit) $$;
+
+revoke all on function public.job_claim_emails(int), public.job_generate_due_invoices(int),
+  public.job_mark_overdue_invoices(), public.job_queue_reminders(), public.job_purge_deleted(int)
+  from public, anon, authenticated;
+grant execute on function public.job_claim_emails(int), public.job_generate_due_invoices(int),
+  public.job_mark_overdue_invoices(), public.job_queue_reminders(), public.job_purge_deleted(int)
+  to service_role;

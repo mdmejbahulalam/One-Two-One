@@ -110,6 +110,8 @@ select is(app.next_run_date('2027-12-15', 'monthly', 15), '2028-01-15'::date, 'm
 -- ---- jobs (service role only) ----
 select tests.authenticate_as('owner@northwind.test');
 select throws_ok($$ select app.generate_due_invoices() $$, '42501', null, 'users cannot run the recurring job');
+select throws_ok($$ select public.job_generate_due_invoices(10) $$, '42501', null, 'users cannot run job entry points');
+select throws_ok($$ select * from public.job_claim_emails(10) $$, '42501', null, 'users cannot claim emails through the API');
 select throws_ok($$ select * from app.claim_emails(10) $$, '42501', null, 'users cannot claim outbox emails');
 select throws_ok($$ select * from app.purge_deleted() $$, '42501', null, 'users cannot run the purge');
 reset role;

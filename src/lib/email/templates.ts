@@ -10,7 +10,7 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function layout(body: string): string {
+export function layout(body: string): string {
   return `<!doctype html><html><body style="margin:0;background:#f5f5f7;font-family:system-ui,sans-serif;color:#1c2024">
 <div style="max-width:520px;margin:32px auto;background:#fff;border-radius:12px;padding:32px">${body}
 <p style="margin-top:32px;font-size:12px;color:#60646c">Sent by One Two One.</p></div></body></html>`;
