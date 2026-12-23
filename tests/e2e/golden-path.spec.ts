@@ -230,7 +230,8 @@ test.describe('Section 13: golden path', () => {
     // 6. The project exists from the template; the member completes its task.
     await member.goto(`/app/${slug}/clients/${clientId}/projects`);
     await member.getByRole('link', { name: 'Local SEO for Acme Bakery' }).click();
-    const projectUrl = member.url().split('?')[0] ?? '';
+    await expect(member).toHaveURL(new RegExp(`/app/${slug}/projects/[0-9a-f-]{36}$`));
+    const projectUrl = new URL(member.url()).pathname;
     await member.getByRole('combobox', { name: 'Status of Crawl site' }).click();
     await member.getByRole('option', { name: 'Done' }).click();
     // The status saves in the background and the list refreshes; poll the stored value.
