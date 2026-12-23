@@ -326,3 +326,18 @@ comment, reason)` → draft invoice id or null; `public.withdraw_change_request(
 | `app.purge_deleted`                                                                                                                                | Also hard-deletes workspaces 7 days after the deletion request and expires export archives (returns their paths for storage removal). |
 | `job_claim_exports(limit)`, `job_apply_subscription(ws, plan, status, period_end, customer, subscription)`                                         | Service-role wrappers for the exports job and the Stripe webhook / `plan:set` script.                                                 |
 | `subscriptions_audit` trigger                                                                                                                      | Audits plan and status changes as `billing.plan_changed`.                                                                             |
+
+## List indexes — `0024_phase7_list_indexes.sql`
+
+From the Phase 7 review (`supabase/checks/explain_lists.sql`, 5k clients / 20k invoices / 20k
+tasks / 20k notifications, run as the signed-in owner so RLS applies):
+
+| Index                                                                          | List                          | Before → after               |
+| ------------------------------------------------------------------------------ | ----------------------------- | ---------------------------- |
+| `invoices_workspace_issue_idx (workspace_id, issue_date desc, number desc)`    | Invoices page 1 / keyset page | 350 ms → 7 ms / 87 ms → 6 ms |
+| `clients_workspace_name_idx (workspace_id, name) where deleted_at is null`     | Clients list (2,000 rows)     | 91 ms → 32 ms                |
+| `tasks_workspace_open_due_idx (workspace_id, due_date) where status <> 'done'` | Overdue tasks                 | 181 ms → 2 ms                |
+
+Notifications already used `notifications_user_created_idx` (0.05 ms). Substring client search
+stays a sequential scan at this size (~76 ms, dominated by the RLS check per row); the trigram
+index takes over on larger workspaces.
