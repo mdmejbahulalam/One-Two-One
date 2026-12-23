@@ -87,6 +87,11 @@ export const contactSchema = z.strictObject({
     .transform((v) => (v ? v.toLowerCase() : null)),
   phone: optionalText(50),
   title: optionalText(120),
+  /** Checkbox: receives invoices and payment reminders. */
+  is_billing: z
+    .literal('on')
+    .optional()
+    .transform((v) => v === 'on'),
 });
 
 export const activitySchema = z.strictObject({

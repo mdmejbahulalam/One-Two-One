@@ -22,7 +22,7 @@ export default async function ContactsPage({
   const [{ data: contacts }, { data: access }, { data: forms }] = await Promise.all([
     supabase
       .from('contacts')
-      .select('id, full_name, email, phone, title')
+      .select('id, full_name, email, phone, title, is_billing')
       .eq('client_id', client.id)
       .is('deleted_at', null)
       .order('created_at'),
@@ -52,6 +52,7 @@ export default async function ContactsPage({
           email: c.email,
           phone: c.phone,
           title: c.title,
+          isBilling: c.is_billing,
           portal:
             a && !a.revoked_at ? { invitedAt: a.invited_at, lastSeenAt: a.last_seen_at } : null,
         };

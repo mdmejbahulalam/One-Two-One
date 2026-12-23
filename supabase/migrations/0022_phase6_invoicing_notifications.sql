@@ -585,6 +585,34 @@ $$;
 create trigger invoices_notify after update of status on public.invoices
   for each row execute function app.notify_invoice_events();
 
+/* Audit: sending, voiding and every payment (who, when, how much). */
+create or replace function app.audit_invoice_events()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  kind public.actor_kind := case when auth.uid() is null then 'system' else 'member' end;
+begin
+  if tg_table_name = 'payments' then
+    insert into public.audit_logs (workspace_id, actor_id, actor_kind, action, entity_type, entity_id, after)
+    values (new.workspace_id, auth.uid(), kind, 'payment.recorded', 'invoice', new.invoice_id,
+            jsonb_build_object('payment_id', new.id, 'amount_minor', new.amount_minor, 'currency', new.currency,
+                               'method', new.method, 'reference', new.reference, 'external_id', new.external_id));
+  elsif new.status is distinct from old.status and new.status in ('sent', 'void') then
+    insert into public.audit_logs (workspace_id, actor_id, actor_kind, action, entity_type, entity_id, before, after)
+    values (new.workspace_id, auth.uid(), kind,
+            case new.status when 'sent' then 'invoice.sent' else 'invoice.voided' end, 'invoice', new.id,
+            jsonb_build_object('status', old.status),
+            jsonb_build_object('status', new.status, 'number', new.number, 'total_minor', new.total_minor));
+  end if;
+  return null;
+end;
+$$;
+create trigger invoices_audit after update of status on public.invoices
+  for each row execute function app.audit_invoice_events();
+create trigger payments_audit after insert on public.payments
+  for each row execute function app.audit_invoice_events();
+
 -- ---------------------------------------------------- recurring invoices --
 alter table public.invoice_schedules
   add column anchor_day smallint check (anchor_day between 1 and 31);

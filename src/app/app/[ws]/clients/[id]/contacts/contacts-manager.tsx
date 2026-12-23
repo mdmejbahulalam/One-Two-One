@@ -6,6 +6,7 @@ import { FormMessage, SubmitButton, fieldErrors } from '@/components/forms/form-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -28,6 +29,7 @@ export interface ContactRow {
   email: string | null;
   phone: string | null;
   title: string | null;
+  isBilling: boolean;
   portal: { invitedAt: string | null; lastSeenAt: string | null } | null;
 }
 
@@ -108,6 +110,10 @@ function ContactDialog({
               />
             </Field>
           </div>
+          <label className="flex items-center gap-2 text-base">
+            <Checkbox name="is_billing" value="on" defaultChecked={contact?.isBilling ?? false} />
+            Receives invoices and payment reminders
+          </label>
           <DialogFooter>
             <SubmitButton>{contact ? 'Save contact' : 'Add contact'}</SubmitButton>
           </DialogFooter>
@@ -225,6 +231,7 @@ export function ContactsManager({ timeZone, decisionMakerId, forms, contacts, ac
                   {c.name}
                   {c.id === decisionMakerId ? <Badge tone="info">Decision maker</Badge> : null}
                   {c.portal ? <Badge tone="success">Portal access</Badge> : null}
+                  {c.isBilling ? <Badge tone="neutral">Billing</Badge> : null}
                 </span>
                 <span className="text-sm text-fg-secondary">
                   {[c.title, c.email, c.phone].filter(Boolean).join(' · ') || 'No details'}

@@ -52,6 +52,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   todo: 'neutral',
   paused: 'warning',
   overdue: 'danger',
+  partial: 'warning',
   expired: 'danger',
   revoked: 'danger',
   rejected: 'danger',

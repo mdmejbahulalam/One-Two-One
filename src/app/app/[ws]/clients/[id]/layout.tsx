@@ -3,6 +3,7 @@ import { PageTabs } from '@/components/shell/page-tabs';
 import { StatusBadge } from '@/components/ui/badge';
 import { Money } from '@/components/ui/money';
 import { getClientHub } from '@/features/clients/hub';
+import { hasRole } from '@/lib/auth/roles';
 import { requireWorkspace } from '@/lib/auth/session';
 import { CLIENT_STATUS_LABELS } from '@/lib/validation/clients';
 
@@ -21,6 +22,9 @@ export default async function ClientLayout({
     { label: 'Proposals', href: `${base}/proposals` },
     { label: 'Projects', href: `${base}/projects` },
     { label: 'Changes', href: `${base}/changes` },
+    ...(hasRole(ctx.role, ['owner', 'admin'])
+      ? [{ label: 'Invoices', href: `${base}/invoices` }]
+      : []),
     { label: 'Files', href: `${base}/files` },
     { label: 'Messages', href: `${base}/messages` },
     { label: 'Activity', href: `${base}/activity` },

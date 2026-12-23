@@ -3,6 +3,7 @@
 import {
   FileText,
   CircleCheckBig,
+  Receipt,
   FolderKanban,
   ListChecks,
   ClipboardList,
@@ -44,6 +45,7 @@ const ICONS: Record<NavIcon, typeof Home> = {
   proposals: FileText,
   projects: FolderKanban,
   approvals: CircleCheckBig,
+  invoices: Receipt,
   tasks: ListChecks,
   onboarding: ClipboardList,
   settings: Settings,

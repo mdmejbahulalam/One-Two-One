@@ -88,6 +88,9 @@ reset role;
 select ok(exists (select 1 from public.notifications where user_id = tests.user_id('owner@northwind.test')
                    and kind = 'invoice.paid' and entity_id = 'aaaaaaaa-0000-4000-8000-000000000101'),
   'the owner is notified when an invoice is paid');
+select is((select count(*) from public.audit_logs where entity_id = 'aaaaaaaa-0000-4000-8000-000000000101'
+            and action in ('invoice.sent', 'payment.recorded') and actor_id = tests.user_id('admin@northwind.test')),
+  3::bigint, 'sending and both payments are audited with the actor');
 select tests.authenticate_as('portal@acmebakery.test');
 select is((select status::text from public.invoices where id = 'aaaaaaaa-0000-4000-8000-000000000101'), 'paid',
   'the client sees the invoice as paid');

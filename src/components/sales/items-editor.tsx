@@ -17,6 +17,8 @@ export interface DraftItem {
   interval: 'monthly' | 'quarterly' | 'yearly' | null;
   quantity: string;
   unit_price: string;
+  /** Invoice lines only: the approved change request this line bills. */
+  change_request_id?: string | null;
 }
 
 export const newItem = (): DraftItem => ({
@@ -42,12 +44,16 @@ export function ItemsEditor({
   onChange,
   currency,
   errors,
+  mode = 'proposal',
 }: {
   items: DraftItem[];
   onChange: (items: DraftItem[]) => void;
   currency: string;
   errors?: Record<string, string[]>;
+  /** Invoices bill each line once: no one-time/recurring choice. */
+  mode?: 'proposal' | 'invoice';
 }) {
+  const invoice = mode === 'invoice';
   const [announce, setAnnounce] = useState('');
   const set = (key: string, patch: Partial<DraftItem>) => {
     onChange(items.map((i) => (i.key === key ? { ...i, ...patch } : i)));
@@ -82,18 +88,22 @@ export function ItemsEditor({
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-lg font-semibold">Fees</legend>
+      <legend className="mb-2 text-lg font-semibold">{invoice ? 'Lines' : 'Fees'}</legend>
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
-      <ol className="flex flex-col gap-3" aria-label="Fee lines">
+      <ol className="flex flex-col gap-3" aria-label={invoice ? 'Invoice lines' : 'Fee lines'}>
         {items.map((it, n) => {
           const amount = preview(it, currency);
           const err = (field: string) => errors?.[`items.${String(n)}.${field}`];
           return (
             <li
               key={it.key}
-              className="grid gap-2 rounded-md border border-border-subtle p-3 md:grid-cols-[1fr_9rem_9rem_6rem_8rem_auto] md:items-end"
+              className={
+                invoice
+                  ? 'grid gap-2 rounded-md border border-border-subtle p-3 md:grid-cols-[1fr_6rem_8rem_auto] md:items-end'
+                  : 'grid gap-2 rounded-md border border-border-subtle p-3 md:grid-cols-[1fr_9rem_9rem_6rem_8rem_auto] md:items-end'
+              }
             >
               <Field label={`Line ${String(n + 1)} description`} errors={err('description')}>
                 <Input
@@ -104,42 +114,46 @@ export function ItemsEditor({
                   }}
                 />
               </Field>
-              <Field label="Type">
-                <Select
-                  value={it.kind}
-                  options={[
-                    { value: 'one_time', label: 'One-time' },
-                    { value: 'recurring', label: 'Recurring' },
-                  ]}
-                  onValueChange={(v) => {
-                    const kind = v === 'recurring' ? 'recurring' : 'one_time';
-                    set(it.key, {
-                      kind,
-                      interval: kind === 'recurring' ? (it.interval ?? 'monthly') : null,
-                    });
-                  }}
-                />
-              </Field>
-              <Field label="Billed">
-                <Select
-                  value={it.interval ?? 'once'}
-                  disabled={it.kind !== 'recurring'}
-                  options={
-                    it.kind === 'recurring'
-                      ? (Object.keys(INTERVAL_LABELS) as (keyof typeof INTERVAL_LABELS)[]).map(
-                          (k) => ({
-                            value: k,
-                            label: INTERVAL_LABELS[k],
-                          }),
-                        )
-                      : [{ value: 'once', label: 'Once' }]
-                  }
-                  onValueChange={(v) => {
-                    if (v === 'monthly' || v === 'quarterly' || v === 'yearly')
-                      set(it.key, { interval: v });
-                  }}
-                />
-              </Field>
+              {invoice ? null : (
+                <>
+                  <Field label="Type">
+                    <Select
+                      value={it.kind}
+                      options={[
+                        { value: 'one_time', label: 'One-time' },
+                        { value: 'recurring', label: 'Recurring' },
+                      ]}
+                      onValueChange={(v) => {
+                        const kind = v === 'recurring' ? 'recurring' : 'one_time';
+                        set(it.key, {
+                          kind,
+                          interval: kind === 'recurring' ? (it.interval ?? 'monthly') : null,
+                        });
+                      }}
+                    />
+                  </Field>
+                  <Field label="Billed">
+                    <Select
+                      value={it.interval ?? 'once'}
+                      disabled={it.kind !== 'recurring'}
+                      options={
+                        it.kind === 'recurring'
+                          ? (Object.keys(INTERVAL_LABELS) as (keyof typeof INTERVAL_LABELS)[]).map(
+                              (k) => ({
+                                value: k,
+                                label: INTERVAL_LABELS[k],
+                              }),
+                            )
+                          : [{ value: 'once', label: 'Once' }]
+                      }
+                      onValueChange={(v) => {
+                        if (v === 'monthly' || v === 'quarterly' || v === 'yearly')
+                          set(it.key, { interval: v });
+                      }}
+                    />
+                  </Field>
+                </>
+              )}
               <Field label="Qty" errors={err('quantity')}>
                 <Input
                   inputMode="decimal"
@@ -213,11 +227,12 @@ export function ItemsEditor({
             onChange([...items, newItem()]);
           }}
         >
-          <Plus aria-hidden /> Add fee line
+          <Plus aria-hidden /> {invoice ? 'Add line' : 'Add fee line'}
         </Button>
         <p className="text-base" aria-live="polite">
-          Total <strong className="num">{formatMoney(totals.subtotal, currency)}</strong>
-          {totals.oneTime && totals.subtotal !== totals.oneTime ? (
+          {invoice ? 'Subtotal' : 'Total'}{' '}
+          <strong className="num">{formatMoney(totals.subtotal, currency)}</strong>
+          {!invoice && totals.oneTime && totals.subtotal !== totals.oneTime ? (
             <span className="text-fg-secondary">
               {' '}
               ({formatMoney(totals.oneTime, currency)} one-time)

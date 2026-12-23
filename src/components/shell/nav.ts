@@ -1,7 +1,15 @@
 import { hasRole, type MemberRole } from '@/lib/auth/roles';
 
 export type NavIcon =
-  'home' | 'clients' | 'proposals' | 'projects' | 'approvals' | 'tasks' | 'onboarding' | 'settings';
+  | 'home'
+  | 'clients'
+  | 'proposals'
+  | 'projects'
+  | 'approvals'
+  | 'invoices'
+  | 'tasks'
+  | 'onboarding'
+  | 'settings';
 
 export interface NavItem {
   label: string;
@@ -24,6 +32,7 @@ export function navItems(slug: string, role: MemberRole): NavItem[] {
     { label: 'My tasks', href: `${base}/tasks`, icon: 'tasks' },
   ];
   if (hasRole(role, ['owner', 'admin'])) {
+    items.splice(5, 0, { label: 'Invoices', href: `${base}/invoices`, icon: 'invoices' });
     items.push({ label: 'Onboarding', href: `${base}/onboarding/forms`, icon: 'onboarding' });
     items.push({ label: 'Settings', href: `${base}/settings/general`, icon: 'settings' });
   }

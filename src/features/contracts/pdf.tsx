@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
 });
 
 /** The built-in PDF fonts cover Latin-1 only; other characters would vanish silently. */
-function pdfText(value: string): string {
+export function pdfText(value: string): string {
   return value
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
