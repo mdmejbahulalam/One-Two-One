@@ -719,6 +719,7 @@ export type Database = {
           email: string | null;
           full_name: string;
           id: string;
+          is_billing: boolean;
           phone: string | null;
           search_vector: unknown;
           title: string | null;
@@ -734,6 +735,7 @@ export type Database = {
           email?: string | null;
           full_name: string;
           id?: string;
+          is_billing?: boolean;
           phone?: string | null;
           search_vector?: never;
           title?: string | null;
@@ -748,6 +750,7 @@ export type Database = {
           email?: string | null;
           full_name?: string;
           id?: string;
+          is_billing?: boolean;
           phone?: string | null;
           search_vector?: never;
           title?: string | null;
@@ -1018,7 +1021,8 @@ export type Database = {
         Row: {
           attempts: number;
           created_at: string;
-          html: string;
+          data: NonNullable<Json>;
+          html: string | null;
           id: string;
           idempotency_key: string;
           last_error: string | null;
@@ -1028,7 +1032,8 @@ export type Database = {
           status: Database['public']['Enums']['email_status'];
           subject: string;
           tag: string | null;
-          text: string;
+          template: string | null;
+          text: string | null;
           to_email: string;
           updated_at: string;
           workspace_id: string;
@@ -1037,7 +1042,8 @@ export type Database = {
         Insert: {
           attempts?: number;
           created_at?: string;
-          html: string;
+          data?: NonNullable<Json>;
+          html?: string | null;
           id?: string;
           idempotency_key: string;
           last_error?: string | null;
@@ -1047,7 +1053,8 @@ export type Database = {
           status?: Database['public']['Enums']['email_status'];
           subject: string;
           tag?: string | null;
-          text: string;
+          template?: string | null;
+          text?: string | null;
           to_email: string;
           updated_at?: string;
           workspace_id: string;
@@ -1055,7 +1062,8 @@ export type Database = {
         Update: {
           attempts?: number;
           created_at?: string;
-          html?: string;
+          data?: NonNullable<Json>;
+          html?: string | null;
           id?: string;
           idempotency_key?: string;
           last_error?: string | null;
@@ -1065,7 +1073,8 @@ export type Database = {
           status?: Database['public']['Enums']['email_status'];
           subject?: string;
           tag?: string | null;
-          text?: string;
+          template?: string | null;
+          text?: string | null;
           to_email?: string;
           updated_at?: string;
           workspace_id?: string;
@@ -1600,6 +1609,7 @@ export type Database = {
       invoice_schedules: {
         Row: {
           active: boolean;
+          anchor_day: number;
           auto_send: boolean;
           client_id: string;
           created_at: string;
@@ -1617,6 +1627,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           active?: boolean;
+          anchor_day: number;
           auto_send?: boolean;
           client_id: string;
           created_at?: string;
@@ -1633,6 +1644,7 @@ export type Database = {
         };
         Update: {
           active?: boolean;
+          anchor_day?: number;
           auto_send?: boolean;
           client_id?: string;
           created_at?: string;
@@ -1676,6 +1688,7 @@ export type Database = {
           issue_date: string;
           notes: string | null;
           number: string;
+          pdf_file_id: string | null;
           proposal_id: string | null;
           schedule_id: string | null;
           sent_at: string | null;
@@ -1700,6 +1713,7 @@ export type Database = {
           issue_date?: string;
           notes?: string | null;
           number: string;
+          pdf_file_id?: string | null;
           proposal_id?: string | null;
           schedule_id?: string | null;
           sent_at?: string | null;
@@ -1723,6 +1737,7 @@ export type Database = {
           issue_date?: string;
           notes?: string | null;
           number?: string;
+          pdf_file_id?: string | null;
           proposal_id?: string | null;
           schedule_id?: string | null;
           sent_at?: string | null;
@@ -1741,6 +1756,13 @@ export type Database = {
             columns: ['client_id'];
             isOneToOne: false;
             referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invoices_pdf_file_id_fkey';
+            columns: ['pdf_file_id'];
+            isOneToOne: false;
+            referencedRelation: 'files';
             referencedColumns: ['id'];
           },
           {
@@ -2028,6 +2050,7 @@ export type Database = {
         Row: {
           body: string | null;
           created_at: string;
+          dedupe_key: string | null;
           entity_id: string | null;
           entity_type: string | null;
           id: string;
@@ -2043,6 +2066,7 @@ export type Database = {
         Insert: {
           body?: string | null;
           created_at?: string;
+          dedupe_key?: string | null;
           entity_id?: string | null;
           entity_type?: string | null;
           id?: string;
@@ -2057,6 +2081,7 @@ export type Database = {
         Update: {
           body?: string | null;
           created_at?: string;
+          dedupe_key?: string | null;
           entity_id?: string | null;
           entity_type?: string | null;
           id?: string;
@@ -3081,6 +3106,7 @@ export type Database = {
           deleted_at: string | null;
           deletion_requested_at: string | null;
           id: string;
+          invoice_reminder_days: number[];
           logo_path: string | null;
           name: string;
           owner_id: string;
@@ -3099,6 +3125,7 @@ export type Database = {
           deleted_at?: string | null;
           deletion_requested_at?: string | null;
           id?: string;
+          invoice_reminder_days?: number[];
           logo_path?: string | null;
           name: string;
           owner_id: string;
@@ -3116,6 +3143,7 @@ export type Database = {
           deleted_at?: string | null;
           deletion_requested_at?: string | null;
           id?: string;
+          invoice_reminder_days?: number[];
           logo_path?: string | null;
           name?: string;
           owner_id?: string;
@@ -3143,6 +3171,51 @@ export type Database = {
         Args: { p_currency: string; p_name: string; p_slug: string; p_timezone: string };
         Returns: string;
       };
+      dashboard_awaiting_client: {
+        Args: { p_ws: string };
+        Returns: {
+          client_id: string;
+          client_name: string;
+          id: string;
+          kind: string;
+          since: string;
+          title: string;
+        }[];
+      };
+      dashboard_invoices_due: {
+        Args: { p_ws: string };
+        Returns: {
+          client_name: string;
+          currency: string;
+          due_date: string;
+          due_minor: number;
+          id: string;
+          number: string;
+          status: Database['public']['Enums']['invoice_status'];
+        }[];
+      };
+      dashboard_overdue_tasks: {
+        Args: { p_mine?: boolean; p_ws: string };
+        Returns: {
+          assignee_id: string;
+          client_name: string;
+          due_date: string;
+          id: string;
+          project_id: string;
+          project_name: string;
+          title: string;
+        }[];
+      };
+      dashboard_renewals: {
+        Args: { p_ws: string };
+        Returns: {
+          id: string;
+          monthly_value_minor: number;
+          name: string;
+          renewal_date: string;
+        }[];
+      };
+      dashboard_tiles: { Args: { p_ws: string }; Returns: Json };
       decide_change_request: {
         Args: {
           p_change_request: string;
