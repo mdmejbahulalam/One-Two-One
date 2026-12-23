@@ -431,3 +431,106 @@ bearer secret, Stripe over fetch, the `(admin)` settings group, dashboard defini
 ### Next phase
 
 Phase 7: SaaS billing and plans, data export and workspace deletion, and launch hardening.
+
+## Phase 7 — SaaS billing, data rights, hardening, tests, deployment guide — 2026-12-24
+
+### Commands run
+
+- `pnpm test:rls:local` — 1,434 pgTAP assertions in 13 files pass (new:
+  `120_billing_data_rights_test.sql`, 39).
+- `pnpm db:check-rls`, `pnpm db:types:local`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`,
+  `pnpm test` (194 unit tests; new: ZIP/CRC-32 and CSV, cursors, log redaction, Sentry DSN),
+  `pnpm build`, `pnpm audit` (no known vulnerabilities, production and dev).
+- `pnpm tsx scripts/db-local.ts sql supabase/checks/explain_lists.sql` — the index review
+  (results in `docs/SCHEMA.md`; migration `0024` adds three indexes).
+- CI on `35d5b8d`: green — unit, pgTAP, integration, Lighthouse and all 33 Playwright tests
+  pass with no retries (golden path 33 s, isolation matrix 10/10, axe and keyboard specs).
+  Earlier runs failed on test bugs (an early URL read, a missing `workspace.created` in the
+  expected audit list) and once timed out; Playwright now fails a stuck action after 15 s.
+
+### What works
+
+- **Billing** (Settings → Billing, owner only, 404 for others): current plan, status and renewal,
+  usage meters for clients, seats and storage against the plan's limits, a plan grid. With
+  `PAYMENTS_PROVIDER=stripe` and Price ids, "Switch to" opens Stripe Checkout (subscription
+  mode) or, once subscribed, the Customer Portal; "Manage billing" opens the portal. The
+  webhook applies `customer.subscription.*` and subscription checkouts through a service-role
+  function and audits `billing.plan_changed`. With `manual`, the page shows "Contact us" and
+  `pnpm plan:set <slug> <plan>` changes plans.
+- **Plan limits**: the existing triggers block new clients, seats and storage over the limit; any
+  form or toast that hits `PLAN_LIMIT` opens an upgrade dialog ("See plans" for owners). A
+  downgrade deletes nothing (pgTAP and E2E).
+- **Export** (owner/admin, AAL2 if enrolled, audited): a job builds a ZIP with every tenant
+  table as CSV and JSON plus a files manifest, emails a link that re-checks the role and gives
+  a 60-second signed URL; archives expire after 24 hours.
+- **Workspace deletion** (owner, type the name, AAL2, audited): 7-day grace period with a
+  banner for everyone and Cancel for the owner; the purge then hard-deletes the workspace,
+  every row and its storage objects.
+- **Hardening**: error boundaries (root, workspace, portal, global) that show only a digest;
+  structured JSON logs with personal fields redacted; an error-tracking adapter (Sentry by DSN,
+  optional) hooked into `onRequestError`, Server Actions and cron; keyset pagination on
+  invoices and notifications; three list indexes (invoices 350 → 7 ms, overdue tasks
+  181 → 2 ms, clients 91 → 32 ms at 20k/20k/5k rows); dialogs now return focus to the element
+  that opened them (found by the keyboard spec). Security headers and CSP are unchanged and
+  still covered by `csp.test.ts` and the smoke spec; `server-only` guards every server module
+  that touches the service role, env or logs.
+- **Tests**: `golden-path.spec.ts` runs section 13 in a brand-new "Northwind Test" workspace
+  (sign-up and email verification, invitation, client and decision maker, intake with upload,
+  proposal signed with a locked PDF, project from a template, member completes a task,
+  deliverable through QC and client approval, invoice partial then paid), then checks that a
+  second client's portal user and another workspace's owner get 404 in the UI and zero rows
+  through PostgREST, then billing, the plan-limit dialog, the export download and the deletion
+  grace period. `isolation.spec.ts` runs every seeded role in both workspaces against team and
+  portal URLs. `a11y.spec.ts` runs axe on 30 team pages and 8 portal pages and a keyboard-only
+  flow.
+- **`docs/DEPLOYMENT.md`**: Supabase (URLs, SMTP, MFA, `db push`, bucket by migration), Vercel
+  (env table, crons, `CRON_SECRET`), Stripe (products, portal, webhook events), Resend
+  (SPF/DKIM/DMARC), a smoke-test checklist and rollback.
+
+### What is missing / deferred
+
+- **Exit gate on a Vercel preview with a fresh Supabase project has not been run**: it needs a
+  Vercel project and a second Supabase project, which you have not created or approved. The
+  same golden path passes in CI against a fresh local Supabase stack. The spec reads emails
+  from the local capture file and Mailpit, so on a preview the guide's smoke checklist is the
+  manual version.
+- Migrations `0023` and `0024` are not applied to the hosted Supabase project (needs your
+  go-ahead).
+- Exports over 25 MB, file contents inside the export, cancelling Stripe on deletion, cursor
+  pagination for the clients table, activity and messages, and a keyboard-only run of the
+  whole golden path (`docs/LATER.md`).
+
+### Assumptions
+
+See the `[P7]` lines in `docs/ASSUMPTIONS.md` (Checkout/Portal split, webhook trust rule, usage
+source, one upgrade dialog, export contents and link, grace-period behaviour, golden-path
+template fixture, pagination scope, keyboard coverage, Sentry payload).
+
+### Security notes
+
+- The service role is used only in the exports job and export download
+  (`src/features/workspace/data-rights/**`), the Stripe webhook and cron routes (all in the lint
+  allow-list), and the operator `plan:set` script. Every query in the export filters by the
+  export row's own workspace; the download route first proves owner/admin access with an RLS
+  read.
+- `data_exports` has one policy (owner/admin select); there are no insert, update or delete
+  policies, so only the RPC and the job write it. The service-role job functions are revoked
+  from `anon` and `authenticated`.
+- Deletion fields can change only through the owner RPCs (guard trigger flag); billing,
+  export, deletion and cancel require AAL2 when MFA is enrolled, and all are audited.
+- Subscription webhooks are signature-checked and accept a workspace from metadata only when
+  it has no Stripe customer yet or the customer matches.
+- Logs and Sentry events carry ids, codes and error types, never emails, names, bodies or
+  tokens.
+
+### Known issues
+
+- CI's E2E job prints many Supabase "getSession() could be insecure" warnings from the server
+  log; they come from the Supabase client reading the cookie session and are harmless (the app
+  authorises with `getUser()`).
+
+### Next phase
+
+Phase 7 is the last build phase in the master prompt. Remaining work is operational: create the
+Vercel project and a fresh Supabase project for the preview exit gate, apply `0023`/`0024` to
+the hosted project, and work through `docs/LATER.md`.
