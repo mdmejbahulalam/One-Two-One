@@ -99,12 +99,23 @@ the console/manual/Postgres implementations without accounts.
 Vercel Cron calls `GET /api/cron/[job]` with `Authorization: Bearer ${CRON_SECRET}`.
 Each run writes a `jobs_runs` row (idempotency + monitoring) and processes in batches:
 
-| Job                  | Does                                                                                               |
-| -------------------- | -------------------------------------------------------------------------------------------------- |
-| `recurring-invoices` | Creates draft invoices from due `invoice_schedules`.                                               |
-| `invoice-status`     | Marks unpaid invoices past due date as overdue.                                                    |
-| `email-outbox`       | Sends queued `email_outbox` rows with idempotency keys and retries.                                |
-| `purge`              | Hard-deletes soft-deleted rows older than 30 days and workspaces past their deletion grace period. |
+| Job                  | Schedule (UTC)  | Does                                                                                                                                                                            |
+| -------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invoices-overdue`   | hourly (:05)    | `app.mark_overdue_invoices()`: unpaid invoices past their due date (workspace time zone) become overdue; admins are notified once.                                              |
+| `invoices-recurring` | hourly (:10)    | `app.generate_due_invoices(200)`: one invoice per schedule and issue date (unique index), sent automatically when `auto_send`; advances `next_run_date` by anchor day.          |
+| `reminders`          | hourly (:15)    | `app.queue_reminders()`: invoice reminders on the workspace's reminder days, task-due-tomorrow notifications, daily digests after 08:00 local time.                             |
+| `email-outbox`       | every 5 minutes | Claims up to 50 rows (`for update skip locked`), renders templates, sends with the row's idempotency key; failures retry after 2^attempts minutes, 5 attempts max.              |
+| `purge`              | daily (03:30)   | `app.purge_deleted(100)`: clients trashed 30+ days, workspaces past the 7-day grace period, sent outbox rows after 30 days, `jobs_runs` after 90 days; storage objects removed. |
+
+Database triggers never send email themselves: they queue `email_outbox` rows with a `template` and `data`, and the outbox worker (`src/app/api/cron/_lib/jobs.ts`, where the service role is allowed) renders them (`src/features/notifications/templates.ts`) and signs PDF links. The `app` functions are reached through service-role-only `public.job_*` wrappers. `vercel.json` holds the schedules.
+
+### Notifications
+
+`app.notify()` writes one `notifications` row per recipient (never the actor), honouring `notification_preferences` (in-app, email = in-app plus an outbox email, off; members default to in-app, portal users to email) with an optional dedupe key. The top-bar bell subscribes to Realtime changes on the user's own rows (CSP allows the Supabase websocket origin) and re-reads the unread count.
+
+### Payments
+
+Manual payments are recorded by owners/admins (AAL2 when MFA is enrolled). With `PAYMENTS_PROVIDER=stripe` the portal's Pay button creates a Stripe Checkout Session over `fetch` (no SDK) for what is still due; `POST /api/webhooks/stripe` verifies the `Stripe-Signature` HMAC (5-minute tolerance, constant-time), re-checks the invoice belongs to the workspace in the session metadata and inserts a `stripe` payment with `external_id` = event id (unique, so retries are no-ops). Payment rows are append-only; triggers derive the invoice status.
 
 ## File flow
 

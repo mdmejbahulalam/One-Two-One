@@ -292,3 +292,25 @@ comment, reason)` → draft invoice id or null; `public.withdraw_change_request(
 - Triggers: `change_requests_guard_status` and `deliverables_guard_decision` refuse
   decisive status changes from API callers; `messages_freeze_visibility` keeps a message's
   visibility fixed and stamps `edited_at`.
+
+## Invoicing, notifications and jobs — `0022_phase6_invoicing_notifications.sql`
+
+- Columns: `contacts.is_billing`, `invoices.pdf_file_id`, `workspaces.invoice_reminder_days int[]`
+  (default `{-3,0,7}`), `invoice_schedules.anchor_day`, `notifications.dedupe_key` (unique),
+  `email_outbox.template` / `data` (html/text nullable when a template is set).
+- Totals: `invoice_items_amount` (qty × unit), `app.recompute_invoice` via
+  `invoice_items_totals` and `invoices_tax_totals`; `app.guard_invoice` (send needs lines and a
+  positive total, content locked after draft, void rules); `app.validate_payment` (no manual
+  overpayment). Status is derived from payments and due date.
+- Side effects: `invoices_notify` (invoice email to recipients, portal and admin
+  notifications), `invoices_audit` / `payments_audit` (`invoice.sent`, `invoice.voided`,
+  `payment.recorded`), and `*_notify` triggers on tasks, deliverables, approvals, messages,
+  change requests, proposals, signatures, form responses, file requests and invitations, all
+  through `app.notify(ws, users, event, title, body, link, entity_type, entity, dedupe)` and
+  `app.enqueue_email(...)` (idempotency key, `on conflict do nothing`).
+- Jobs (service role only): `app.claim_emails`, `app.generate_due_invoices`,
+  `app.mark_overdue_invoices`, `app.queue_reminders`, `app.purge_deleted`, exposed as
+  `public.job_*` wrappers; `app.next_run_date(d, interval, anchor)`.
+- Dashboard (security invoker, members get null money): `dashboard_tiles`,
+  `dashboard_overdue_tasks(ws, mine)`, `dashboard_awaiting_client`, `dashboard_invoices_due`,
+  `dashboard_renewals`. `notifications` is in the `supabase_realtime` publication.

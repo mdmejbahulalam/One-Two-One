@@ -86,3 +86,15 @@ One line each, with the phase in which the assumption was made.
 - [P5] The portal's separate "Approvals" page from the Phase 1 sitemap is folded into Home ("Needs your attention"), which lists approvals together with file requests, proposals, contracts and unpaid invoices. Unpaid invoices appear as text until the portal invoice page (Phase 6).
 - [P5] Inline previews: `/api/files/[id]?inline=1` issues the same 5-minute signed URL without the download disposition; the CSP `frame-src` allows the Supabase origin for the PDF preview.
 - [P5] Portal notification preferences cover four events (deliverable shared, new message, change proposed, file requested); delivery honours them in Phase 6 (notifications). Unset events default to email.
+- [P6] "Email" as a notification channel means in-app plus email (matches the Phase 5 label "Email and in the portal"). Team members default to in-app, portal users to email. The daily digest is opt-in (`digest.daily` = email) and lists unread notifications from the last day.
+- [P6] Invoice emails go to the client's billing contacts (new "Receives invoices" contact option); when none is marked, to contacts with portal access. Invoice and reminder emails are sent regardless of notification preferences, since they are the invoice itself.
+- [P6] Invoice lines are positive (quantity × unit price, rounded to minor units); discounts and credit notes are later work. Tax is one rate per invoice in basis points (default 0).
+- [P6] Sending stores a branded PDF snapshot (client-visible file) and the email links to it with a 7-day signed storage URL; the "Download PDF" buttons render the invoice live, so they show later payments.
+- [P6] Only drafts can be edited or deleted; sent invoices can be voided (not when paid). Overpayment is refused for manual payments; Stripe payments are recorded as received.
+- [P6] Reminder days are per workspace (default -3, 0, +7 relative to the due date, at most six between -30 and +60), counted in the workspace time zone, one email per invoice, offset and address.
+- [P6] Recurring schedules keep an anchor day so monthly runs on the 31st fall on each month's last day and return to the 31st. A run creates the invoice dated on the schedule's billing day; schedules with `auto_send` send it when its total is above zero, others leave a draft.
+- [P6] The cron route is a GET because Vercel Cron sends GET; it changes state only with the `CRON_SECRET` bearer header, which browsers never attach.
+- [P6] Stripe uses the REST API over `fetch` and a manual HMAC check instead of the `stripe` package (no new dependency). Checkout charges what is still due at that moment.
+- [P6] Workspace settings pages moved into an `(admin)` route group (same URLs); members reach only Settings → Notifications (from the notifications page or ⌘K).
+- [P6] Dashboard: "Pending client approvals" counts deliverables shared for review plus team-raised change requests waiting for the client. MRR is the sum of active clients' monthly value. Members see tiles without money.
+- [P6] Portal notification settings add "A new invoice is sent to you".

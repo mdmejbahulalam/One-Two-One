@@ -14,3 +14,7 @@ Seams are designed in; no code is built for these yet. TODOs live only in this f
 - **Proposal versions and e-mail reminders** — keep a history of sent versions and remind clients about unsigned contracts.
 - **Threaded replies and per-deliverable comments** — `messages.parent_id` exists; the UI shows one thread per client.
 - **Several clients per portal user** — a portal user with access to two clients of the same agency sees the oldest one; add a client switcher.
+- **Credit notes and discounts** — negative invoice lines are refused; a `credit_notes` table linked to invoices and payments.
+- **Stripe refunds and disputes** — the webhook records `checkout.session.completed` only; handle `charge.refunded` / `charge.dispute.created` as negative adjustments.
+- **Per-client reminder schedules and reminder email preview** — reminders use the workspace's days for every client.
+- **Multi-currency dashboard totals** — unpaid total and MRR assume the workspace currency.

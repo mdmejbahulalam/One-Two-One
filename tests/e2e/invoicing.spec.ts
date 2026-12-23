@@ -110,7 +110,7 @@ test.describe('Phase 6: send an invoice and record payment', () => {
 
     // Send: locked, PDF stored, billing email queued.
     await agency.getByRole('button', { name: 'Send invoice' }).click();
-    await agency.getByRole('dialog').getByRole('button', { name: 'Send invoice' }).click();
+    await agency.getByRole('alertdialog').getByRole('button', { name: 'Send invoice' }).click();
     await expect(agency.getByText('Invoice sent.')).toBeVisible();
     const title = agency.getByRole('heading', { level: 1 });
     await expect(title).toContainText('Sent');

@@ -1076,7 +1076,13 @@ using (((bucket_id = 'files'::text) AND (EXISTS ( SELECT 1 FROM files f WHERE (f
 
 ## How this is tested
 
-`supabase/tests/rls/*.sql` (pgTAP, 1,309 assertions) impersonates every seed user with
+`110_invoicing_notifications_test.sql` (Phase 6): members get 0 invoice, payment and
+schedule rows and null dashboard money; portal users see only their client's sent invoices
+and cannot pay or edit; send/lock/void/overpayment rules; payments are append-only;
+notifications follow preferences and never reach the actor; job functions are
+service-role only and idempotent; dashboard figures match direct counts; purge.
+
+`supabase/tests/rls/*.sql` (pgTAP, 1,377 assertions) impersonates every seed user with
 `set local role authenticated` + `request.jwt.claims`, and for every table checks:
 cross-tenant select/insert/update/delete see or affect 0 rows; members see only assigned
 clients and no financial rows; portal users see only their client and no internal rows;
