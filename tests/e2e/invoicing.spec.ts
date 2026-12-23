@@ -133,7 +133,7 @@ test.describe('Phase 6: send an invoice and record payment', () => {
 
     // Partial payment → Partial; the rest → Paid.
     await recordPayment(agency, '400');
-    await expect(title).toContainText('Partial');
+    await expect(title).toContainText('Part paid');
     await expect(agency.getByTestId('invoice-due')).toHaveText('$700.00');
     await recordPayment(agency);
     await expect(title).toContainText('Paid');
