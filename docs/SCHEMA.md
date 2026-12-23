@@ -279,3 +279,16 @@ caller's RLS, but reads existing websites and emails once, decides each row in m
 file order, then writes clients, contacts and decision makers in three set-based
 statements. 2,000 rows take about 2.6 s locally, well within the 8 s statement timeout
 (the per-row version needed about 4 s for 444 rows).
+
+## Portal and scope functions — `0021_phase5_portal_scope.sql`
+
+- `change_requests.invoice_on_approval` (boolean, default true): add a positive fee delta to
+  the client's draft invoice when approved.
+- `public.decide_deliverable(deliverable, decision, comment, reason)` → `{revisions_used,
+revision_limit, over_limit}`; `public.decide_change_request(change_request, decision,
+comment, reason)` → draft invoice id or null; `public.withdraw_change_request(id)`.
+- Helpers `app.decider_kind` (client vs owner/admin on behalf; NOT_FOUND otherwise) and
+  `app.revision_limit_for` (accepted proposal behind the project).
+- Triggers: `change_requests_guard_status` and `deliverables_guard_decision` refuse
+  decisive status changes from API callers; `messages_freeze_visibility` keeps a message's
+  visibility fixed and stamps `edited_at`.

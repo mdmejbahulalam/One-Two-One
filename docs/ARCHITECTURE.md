@@ -141,20 +141,40 @@ Each run writes a `jobs_runs` row (idempotency + monitoring) and processes in ba
   workspace time zone, IP, hash), uploaded as a client-visible file and linked with
   `attach_contract_pdf`. Owners and admins can re-create it.
 
+## Client portal, change requests and approvals
+
+- The portal (`/portal/[ws]`) resolves the client from the slug plus the user's own
+  `portal_access` row; every page then reads with the user's RLS client, and any id that
+  is not this client's returns 404 (never 403), so other clients' ids cannot be probed.
+- Decisions are made only through definer RPCs: `decide_deliverable`,
+  `decide_change_request` and `withdraw_change_request`. Each checks who is deciding
+  (that client's portal user, or an owner/admin on their behalf with a reason and AAL2),
+  then writes the append-only approval, the status change, a client-visible activity and
+  an audit entry (`deliverable.approved`, `deliverable.changes_requested`,
+  `change_request.approved`, `change_request.rejected`) in one transaction. Triggers
+  refuse decisive status changes made any other way.
+- An approved change request moves the project end date by its date delta (with an
+  activity) and, when asked, adds its positive fee to the client's draft invoice.
+- "Request changes" uses a revision; the Approvals page lists deliverables past the
+  accepted proposal's revision limit so the team raises a change request.
+- Messages: one thread per client. Internal messages have no portal policy, and their
+  visibility is frozen once posted.
+
 ## Security headers
 
 Static headers (HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`,
 `Permissions-Policy`) are set in `next.config.ts`. `src/proxy.ts` adds a per-request
 Content-Security-Policy (`src/lib/csp.ts`):
 
-| Directive                      | Value                                                               | Why                                                                                         |
-| ------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `script-src`                   | `'self' 'nonce-…' 'strict-dynamic'` (+ `'unsafe-eval'` in dev only) | Only scripts carrying this response's nonce run; Next applies it to its own scripts.        |
-| `style-src`                    | `'self' 'unsafe-inline'`                                            | Radix and React set inline `style` attributes (popover position), which nonces can't cover. |
-| `img-src`                      | `'self' blob: data: <supabase>`                                     | Logos via signed URLs; QR codes for MFA are data: SVGs.                                     |
-| `connect-src`                  | `'self' <supabase>`                                                 | Browser talks only to the app and Supabase.                                                 |
-| `frame-ancestors`, `frame-src` | `'none'`                                                            | No framing either way (clickjacking).                                                       |
-| `object-src`                   | `'none'`; `base-uri`/`form-action` `'self'`                         | Close legacy injection paths.                                                               |
+| Directive         | Value                                                               | Why                                                                                         |
+| ----------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `script-src`      | `'self' 'nonce-…' 'strict-dynamic'` (+ `'unsafe-eval'` in dev only) | Only scripts carrying this response's nonce run; Next applies it to its own scripts.        |
+| `style-src`       | `'self' 'unsafe-inline'`                                            | Radix and React set inline `style` attributes (popover position), which nonces can't cover. |
+| `img-src`         | `'self' blob: data: <supabase>`                                     | Logos via signed URLs; QR codes for MFA are data: SVGs.                                     |
+| `connect-src`     | `'self' <supabase>`                                                 | Browser talks only to the app and Supabase.                                                 |
+| `frame-ancestors` | `'none'`                                                            | Nobody may frame the app (clickjacking).                                                    |
+| `frame-src`       | Supabase origin                                                     | Only the 5-minute signed URL of a PDF deliverable preview (Phase 5).                        |
+| `object-src`      | `'none'`; `base-uri`/`form-action` `'self'`                         | Close legacy injection paths.                                                               |
 
 Every page is rendered per request (the root layout reads headers), which nonces require.
 

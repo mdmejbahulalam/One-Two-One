@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 
 export interface AttentionItem {
   key: string;
-  kind: 'deliverable' | 'change' | 'proposal' | 'contract' | 'invoice' | 'file' | 'form';
+  kind: 'deliverable' | 'change' | 'proposal' | 'contract' | 'invoice' | 'file';
   title: string;
   action: string;
   /** Null when there is no page yet (invoices: Phase 6); shown as plain text. */
@@ -18,79 +18,65 @@ export interface PortalProject {
 }
 
 /**
- * Everything waiting for the client, newest kinds first. Every query runs with the portal
- * user's RLS client, so only this client's client-visible rows can appear.
+ * Everything waiting for the client's decision or upload (intake forms have their own
+ * section). Every query runs with the portal user's RLS client, so only this client's
+ * client-visible rows can appear.
  */
 export async function getPortalHome(slug: string, clientId: string) {
   const supabase = await createClient();
   const base = `/portal/${slug}`;
-  const [
-    deliverables,
-    changes,
-    proposals,
-    contracts,
-    invoices,
-    requests,
-    forms,
-    projects,
-    activity,
-  ] = await Promise.all([
-    supabase
-      .from('deliverables')
-      .select('id, title')
-      .eq('client_id', clientId)
-      .eq('status', 'shared')
-      .order('shared_at'),
-    supabase
-      .from('change_requests')
-      .select('id, number, title')
-      .eq('client_id', clientId)
-      .eq('status', 'open')
-      .eq('requested_by_kind', 'team')
-      .order('created_at'),
-    supabase
-      .from('proposals')
-      .select('id, title')
-      .eq('client_id', clientId)
-      .in('status', ['sent', 'viewed'])
-      .order('sent_at'),
-    supabase
-      .from('contracts')
-      .select('id, number, body_snapshot')
-      .eq('client_id', clientId)
-      .eq('status', 'sent')
-      .order('created_at'),
-    supabase
-      .from('invoices')
-      .select('id, number')
-      .eq('client_id', clientId)
-      .in('status', ['sent', 'partial', 'overdue'])
-      .order('due_date'),
-    supabase
-      .from('file_requests')
-      .select('id, title')
-      .eq('client_id', clientId)
-      .eq('status', 'open')
-      .order('created_at'),
-    supabase
-      .from('form_responses')
-      .select('id, form:intake_forms(name)')
-      .eq('client_id', clientId)
-      .eq('status', 'draft')
-      .order('created_at'),
-    supabase
-      .from('projects')
-      .select('id, name, end_date, milestones(id, title, due_date, completed_at, position)')
-      .eq('client_id', clientId)
-      .in('status', ['planned', 'active', 'on_hold'])
-      .order('created_at'),
-    supabase
-      .from('activities')
-      .select('id, subject, created_at')
-      .eq('client_id', clientId)
-      .order('created_at', { ascending: false })
-      .limit(8),
-  ]);
+  const [deliverables, changes, proposals, contracts, invoices, requests, projects, activity] =
+    await Promise.all([
+      supabase
+        .from('deliverables')
+        .select('id, title')
+        .eq('client_id', clientId)
+        .eq('status', 'shared')
+        .order('shared_at'),
+      supabase
+        .from('change_requests')
+        .select('id, number, title')
+        .eq('client_id', clientId)
+        .eq('status', 'open')
+        .eq('requested_by_kind', 'team')
+        .order('created_at'),
+      supabase
+        .from('proposals')
+        .select('id, title')
+        .eq('client_id', clientId)
+        .in('status', ['sent', 'viewed'])
+        .order('sent_at'),
+      supabase
+        .from('contracts')
+        .select('id, number, body_snapshot')
+        .eq('client_id', clientId)
+        .eq('status', 'sent')
+        .order('created_at'),
+      supabase
+        .from('invoices')
+        .select('id, number')
+        .eq('client_id', clientId)
+        .in('status', ['sent', 'partial', 'overdue'])
+        .order('due_date'),
+      supabase
+        .from('file_requests')
+        .select('id, title')
+        .eq('client_id', clientId)
+        .eq('status', 'open')
+        .order('created_at'),
+      supabase
+        .from('projects')
+        .select('id, name, end_date, milestones(id, title, due_date, completed_at, position)')
+        .eq('client_id', clientId)
+        .in('status', ['planned', 'active', 'on_hold'])
+        .order('created_at'),
+      supabase
+        .from('activities')
+        .select('id, subject, created_at')
+        .eq('client_id', clientId)
+        .order('created_at', { ascending: false })
+        .limit(8),
+    ]);
 
   const items: AttentionItem[] = [
     ...(deliverables.data ?? []).map((d) => ({
@@ -134,13 +120,6 @@ export async function getPortalHome(slug: string, clientId: string) {
       title: r.title,
       action: 'Upload',
       href: `${base}#requests-heading`,
-    })),
-    ...(forms.data ?? []).map((r) => ({
-      key: `r-${r.id}`,
-      kind: 'form' as const,
-      title: r.form.name,
-      action: 'Fill in',
-      href: `${base}/forms/${r.id}`,
     })),
   ];
 

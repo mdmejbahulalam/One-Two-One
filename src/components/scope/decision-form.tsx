@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useActionState, useEffect } from 'react';
+import { useActionState } from 'react';
 import { fieldErrors, FormMessage, SubmitButton } from '@/components/forms/form-status';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
@@ -25,16 +25,19 @@ export function DecisionForm({
   decide: (form: FormData) => Promise<ActionResult<unknown>>;
 }) {
   const router = useRouter();
+  // The toast is raised here, not in an effect: a decided item re-renders without this
+  // form, so an effect on the new state would never run.
   const [state, action] = useActionState(
-    (_prev: ActionResult<unknown> | null, form: FormData) => decide(form),
+    async (_prev: ActionResult<unknown> | null, form: FormData) => {
+      const result = await decide(form);
+      if (result.ok) {
+        toast.success('Decision recorded.');
+        router.refresh();
+      }
+      return result;
+    },
     null,
   );
-  useEffect(() => {
-    if (state?.ok) {
-      toast.success('Decision recorded.');
-      router.refresh();
-    }
-  }, [state, router]);
   const negative =
     kind === 'deliverable'
       ? { value: 'changes_requested', label: 'Request changes' }

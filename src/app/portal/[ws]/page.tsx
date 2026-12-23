@@ -22,7 +22,6 @@ const ATTENTION_LABELS: Record<AttentionItem['kind'], string> = {
   contract: 'Contract',
   invoice: 'Invoice',
   file: 'File request',
-  form: 'Form',
 };
 
 export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) {

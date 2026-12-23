@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { admin, expectNoSeriousA11yIssues, hasSupabase, resetRateLimits, signIn } from './helpers';
 
 // Seed ids (supabase/seed.sql). Users: Arjun (admin) …0002, Leo (member) …0004.
@@ -41,6 +41,15 @@ async function deliverable(
   return data.id;
 }
 
+/** Waits for the decision toast; if the form shows an error instead, fails with its text. */
+async function expectDecided(page: Page): Promise<void> {
+  const done = page.getByText('Decision recorded.');
+  const alert = page.locator('form [role="alert"]');
+  await expect(done.or(alert).first()).toBeVisible();
+  const errors = await alert.allInnerTexts();
+  expect(errors, 'decision form error').toEqual([]);
+}
+
 test.describe('Phase 5: client portal, change requests, approvals', () => {
   test.skip(!hasSupabase && !process.env.CI, 'needs the local Supabase stack');
 
@@ -70,7 +79,7 @@ test.describe('Phase 5: client portal, change requests, approvals', () => {
     await expect(portal.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     await expectNoSeriousA11yIssues(portal);
     await portal.getByRole('button', { name: `Approve ${title}`, exact: true }).click();
-    await expect(portal.getByText('Decision recorded.')).toBeVisible();
+    await expectDecided(portal);
     await expect(portal.getByText('Approved', { exact: true }).first()).toBeVisible();
     await expect(portal.getByRole('button', { name: `Approve ${title}` })).toHaveCount(0);
 
@@ -96,7 +105,7 @@ test.describe('Phase 5: client portal, change requests, approvals', () => {
     await expect(portal.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     await portal.getByLabel('Comment').fill('Please add a printed price list.');
     await portal.getByRole('button', { name: `Request changes for ${title}`, exact: true }).click();
-    await expect(portal.getByText('Decision recorded.')).toBeVisible();
+    await expectDecided(portal);
     await expect(portal.getByText('Please add a printed price list.')).toBeVisible();
 
     const agency = await (await browser.newContext()).newPage();
@@ -118,7 +127,7 @@ test.describe('Phase 5: client portal, change requests, approvals', () => {
     await expect(card.getByTestId('cr-fee')).toHaveText('+$450.00');
     await expectNoSeriousA11yIssues(portal);
     await card.getByRole('button', { name: new RegExp(`^Approve CR-\\d+ ${crTitle}$`) }).click();
-    await expect(portal.getByText('Decision recorded.')).toBeVisible();
+    await expectDecided(portal);
     await expect(card).toContainText('Approved');
 
     await agency.reload();

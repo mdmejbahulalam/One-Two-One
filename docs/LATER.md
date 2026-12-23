@@ -12,3 +12,5 @@ Seams are designed in; no code is built for these yet. TODOs live only in this f
 - **Server-side pagination for very large client lists** — the list loads up to 2,000 clients; beyond that, page and sort in SQL.
 - **Unicode font in signed PDFs** — embed a font (for example Noto Sans) so non-Latin-1 names print correctly; the web view already does.
 - **Proposal versions and e-mail reminders** — keep a history of sent versions and remind clients about unsigned contracts.
+- **Threaded replies and per-deliverable comments** — `messages.parent_id` exists; the UI shows one thread per client.
+- **Several clients per portal user** — a portal user with access to two clients of the same agency sees the oldest one; add a client switcher.

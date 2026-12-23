@@ -194,3 +194,11 @@ The Kanban board also moves a focused card to the next or previous column with A
 Sales components (`src/components/sales`): `ProposalDocument` (shared by editor preview,
 portal and contract), `ItemsEditor` (fee lines with live totals), `ContractView` (snapshot +
 signature evidence) and `SignForm` (typed name + consent checkbox).
+Scope components (`src/components/scope`): `DecisionForm` (Approve plus Request changes or
+Reject; the on-behalf mode adds a required "How did the client decide?" field),
+`ChangeRequestCard` (fee and timeline impact with explicit signs, "No fee change" for zero),
+`ChangeRequestDialog`, `WithdrawButton`, and `MessageList` / `MessageComposer`. Internal
+messages are marked in words ("Internal — client can't see this") with a lock icon and a
+warning tint, and the composer's internal mode relabels the field, so colour is never the
+only signal. The portal header shows the agency's initial on its brand colour, with black or
+white text chosen for contrast.

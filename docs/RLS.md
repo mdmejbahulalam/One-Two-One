@@ -1076,7 +1076,7 @@ using (((bucket_id = 'files'::text) AND (EXISTS ( SELECT 1 FROM files f WHERE (f
 
 ## How this is tested
 
-`supabase/tests/rls/*.sql` (pgTAP, 1,270 assertions) impersonates every seed user with
+`supabase/tests/rls/*.sql` (pgTAP, 1,309 assertions) impersonates every seed user with
 `set local role authenticated` + `request.jwt.claims`, and for every table checks:
 cross-tenant select/insert/update/delete see or affect 0 rows; members see only assigned
 clients and no financial rows; portal users see only their client and no internal rows;
@@ -1088,5 +1088,5 @@ proposal totals and the status machine (members cannot send), view/accept only b
 client, the snapshot hash, signing (consent text, locked contract cannot change, signatures
 are immutable, countersign once), PDF attachment rules, project creation from templates,
 portal users not seeing internal tasks, and deliverables that cannot be shared before a
-non-author passes QC. `tests/integration/cross-tenant.test.ts` repeats the cross-tenant checks over
+non-author passes QC. `100_portal_scope_test.sql` covers client decisions on deliverables and change requests (only that client's portal user, or an owner/admin with a reason), approvals and change request events being append-only and impossible to insert or decide directly, the revision limit, the draft invoice line and end-date shift on approval, withdrawal rules, internal messages staying invisible (and unchangeable into client-visible), and portal users editing only their own notification preferences. `tests/integration/cross-tenant.test.ts` repeats the cross-tenant checks over
 the real Supabase API with signed-in seed users.
