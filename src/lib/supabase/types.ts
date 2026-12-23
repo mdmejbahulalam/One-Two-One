@@ -291,6 +291,7 @@ export type Database = {
           description: string;
           fee_delta_minor: number;
           id: string;
+          invoice_on_approval: boolean;
           milestone_id: string | null;
           number: string;
           project_id: string | null;
@@ -313,6 +314,7 @@ export type Database = {
           description?: string;
           fee_delta_minor?: number;
           id?: string;
+          invoice_on_approval?: boolean;
           milestone_id?: string | null;
           number: string;
           project_id?: string | null;
@@ -334,6 +336,7 @@ export type Database = {
           description?: string;
           fee_delta_minor?: number;
           id?: string;
+          invoice_on_approval?: boolean;
           milestone_id?: string | null;
           number?: string;
           project_id?: string | null;
@@ -3140,6 +3143,24 @@ export type Database = {
         Args: { p_currency: string; p_name: string; p_slug: string; p_timezone: string };
         Returns: string;
       };
+      decide_change_request: {
+        Args: {
+          p_change_request: string;
+          p_comment: string;
+          p_decision: Database['public']['Enums']['approval_decision'];
+          p_reason?: string;
+        };
+        Returns: string;
+      };
+      decide_deliverable: {
+        Args: {
+          p_comment: string;
+          p_decision: Database['public']['Enums']['approval_decision'];
+          p_deliverable: string;
+          p_reason?: string;
+        };
+        Returns: Json;
+      };
       fulfil_file_request: { Args: { p_file: string; p_request: string }; Returns: undefined };
       import_clients: { Args: { p_rows: Json; p_workspace: string }; Returns: Json };
       invitation_preview: {
@@ -3184,6 +3205,7 @@ export type Database = {
         Args: { p_new_owner: string; p_workspace: string };
         Returns: undefined;
       };
+      withdraw_change_request: { Args: { p_change_request: string }; Returns: undefined };
     };
     Enums: {
       activity_kind: 'note' | 'call' | 'email' | 'meeting' | 'status_change' | 'system';

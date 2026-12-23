@@ -69,8 +69,11 @@ select is((select max(number) from public.invoices where workspace_id = '2222222
   'INV-0007', 'invoice numbers continue per workspace');
 
 -- ---- Change request history ----
-select lives_ok($$ update public.change_requests set status = 'approved', decision_reason = 'Client approved on call'
-                   where id = 'cccccccc-0000-4000-8000-000000000001' $$, 'owner approves a change request');
+select throws_ok($$ update public.change_requests set status = 'approved'
+                    where id = 'cccccccc-0000-4000-8000-000000000001' $$,
+  '42501', null, 'a direct status update cannot approve (no approval record)');
+select lives_ok($$ select public.decide_change_request('cccccccc-0000-4000-8000-000000000001', 'approved', null, 'Client approved on call') $$,
+  'owner approves a change request on the client''s behalf');
 select is((select event || ':' || from_status || '>' || to_status || ':' || actor_kind
            from public.change_request_events where change_request_id = 'cccccccc-0000-4000-8000-000000000001'
            order by created_at desc, event limit 1),
