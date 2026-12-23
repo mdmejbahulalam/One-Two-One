@@ -416,6 +416,7 @@ test.describe('Section 13: golden path', () => {
       .like('action', 'workspace.%')
       .overrideTypes<{ action: string }[], { merge: false }>();
     expect((audit ?? []).map((a) => a.action).sort()).toEqual([
+      'workspace.created',
       'workspace.deletion_cancelled',
       'workspace.deletion_requested',
       'workspace.export_requested',
