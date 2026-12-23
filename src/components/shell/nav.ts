@@ -39,13 +39,17 @@ export function navItems(slug: string, role: MemberRole): NavItem[] {
   return items;
 }
 
-export function settingsTabs(slug: string): { label: string; href: string }[] {
+export function settingsTabs(slug: string, role: MemberRole): { label: string; href: string }[] {
   const base = `/app/${slug}/settings`;
+  const notifications = { label: 'Notifications', href: `${base}/notifications` };
+  if (!hasRole(role, ['owner', 'admin'])) return [notifications];
   return [
     { label: 'General', href: `${base}/general` },
     { label: 'Branding', href: `${base}/branding` },
     { label: 'Team', href: `${base}/team` },
     { label: 'Security', href: `${base}/security` },
+    notifications,
+    { label: 'Audit log', href: `${base}/audit-log` },
     { label: 'Trash', href: `${base}/trash` },
   ];
 }

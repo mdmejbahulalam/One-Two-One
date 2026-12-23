@@ -51,7 +51,8 @@ describe('messageSchema', () => {
 describe('preferencesSchema', () => {
   it('accepts known events and channels only', () => {
     expect(preferencesSchema.safeParse({ 'message.posted': 'off' }).success).toBe(true);
-    expect(preferencesSchema.safeParse({ 'invoice.sent': 'off' }).success).toBe(false);
+    expect(preferencesSchema.safeParse({ 'invoice.sent': 'off' }).success).toBe(true);
+    expect(preferencesSchema.safeParse({ 'task.assigned': 'off' }).success).toBe(false);
     expect(preferencesSchema.safeParse({ 'message.posted': 'sms' }).success).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/ui/states';
 import { TRASH_RETENTION_DAYS } from '@/config/limits';
 import { requireWorkspace } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
-import { restoreClientAction } from '../../clients/actions';
+import { restoreClientAction } from '../../../clients/actions';
 import { TrashList } from './trash-list';
 
 export const metadata: Metadata = { title: 'Trash' };

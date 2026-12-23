@@ -11,6 +11,8 @@ export function buildCsp(opts: {
   https: boolean;
 }): string {
   const supabase = new URL(opts.supabaseUrl).origin;
+  // Realtime (notification bell) uses a websocket to the same Supabase host.
+  const realtime = supabase.replace(/^http/, 'ws');
   const directives: [string, string[]][] = [
     ['default-src', ["'self'"]],
     [
@@ -25,7 +27,7 @@ export function buildCsp(opts: {
     ['style-src', ["'self'", "'unsafe-inline'"]],
     ['img-src', ["'self'", 'blob:', 'data:', supabase]],
     ['font-src', ["'self'"]],
-    ['connect-src', ["'self'", supabase, ...(opts.dev ? ['ws:'] : [])]],
+    ['connect-src', ["'self'", supabase, realtime, ...(opts.dev ? ['ws:'] : [])]],
     // Inline PDF preview of a deliverable: a 5-minute signed storage URL.
     ['frame-src', [supabase]],
     ['object-src', ["'none'"]],

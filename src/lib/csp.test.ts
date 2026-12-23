@@ -10,7 +10,7 @@ describe('buildCsp', () => {
     expect(csp).not.toContain('unsafe-eval');
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
-    expect(csp).toContain("connect-src 'self' http://127.0.0.1:54321");
+    expect(csp).toContain("connect-src 'self' http://127.0.0.1:54321 ws://127.0.0.1:54321");
     expect(csp).toContain('upgrade-insecure-requests');
   });
 

@@ -89,6 +89,7 @@ export const PORTAL_NOTIFICATION_EVENTS = [
   { event: 'message.posted', label: 'New message from the team' },
   { event: 'change_request.opened', label: 'The team proposes a change' },
   { event: 'file_request.created', label: 'The team asks for a file' },
+  { event: 'invoice.sent', label: 'A new invoice is sent to you' },
 ] as const;
 export const NOTIFICATION_CHANNEL_LABELS = {
   email: 'Email and in the portal',

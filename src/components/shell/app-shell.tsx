@@ -55,6 +55,8 @@ interface ShellProps {
   workspace: { name: string; slug: string };
   workspaces: { name: string; slug: string }[];
   user: { name: string; email: string };
+  /** Notification bell, rendered beside the account menu. */
+  bell?: ReactNode;
   nav: NavItem[];
   commands: PaletteCommand[];
   signOut: () => Promise<void>;
@@ -185,6 +187,7 @@ export function AppShell({
   nav,
   commands,
   signOut,
+  bell,
   children,
 }: ShellProps) {
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
@@ -267,7 +270,8 @@ export function AppShell({
                 ⌘K
               </kbd>
             </button>
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-2">
+              {bell}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button type="button" className="rounded-full">
