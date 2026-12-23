@@ -84,7 +84,8 @@ async function copyStarterTemplates(ws: string, ownerId: string): Promise<void> 
 
 test.describe('Section 13: golden path', () => {
   test.skip(!hasSupabase && !process.env.CI, 'needs the local Supabase stack');
-  test.describe.configure({ mode: 'serial' });
+  // One long journey: a retry repeats every step, so allow just one.
+  test.describe.configure({ mode: 'serial', retries: 1 });
 
   test.beforeAll(async () => {
     if (!hasSupabase) throw new Error('Supabase env missing in CI');
@@ -94,7 +95,7 @@ test.describe('Section 13: golden path', () => {
   test('sign up → team → client → intake → proposal signed → project → deliverable approved → invoice paid → isolation → billing → data rights', async ({
     browser,
   }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(420_000);
     const stamp = Date.now().toString(36);
     const wsName = `Northwind Test ${stamp}`;
     const slug = `northwind-test-${stamp}`;
