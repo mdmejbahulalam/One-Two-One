@@ -276,3 +276,76 @@ Known issues / risks:
 Next phase starts with:
 
 - Phase 5: client portal (deliverables, approvals, change requests, messages, settings).
+
+## Phase 5 — Client portal, change requests, approvals
+
+### Commands run
+
+- `pnpm test:rls:local` — 1,309 pgTAP assertions in 11 files pass (new: `100_portal_scope_test.sql`, 38).
+- `pnpm db:check-rls`, `pnpm db:types:local`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`,
+  `pnpm test` (160 unit tests), `pnpm build`.
+- CI on `3f5f948`: all green — unit, pgTAP, integration, and 17 Playwright tests including
+  `tests/e2e/portal-scope.spec.ts`.
+
+### What works
+
+- **Portal** (`/portal/[ws]`): agency-branded header; tabs Home, Deliverables, Changes,
+  Messages, Files, Settings. Home shows onboarding and project progress (client-visible
+  milestones), "Needs your attention" (deliverables to review, change requests to decide,
+  proposals, contracts, unpaid invoices, file requests) and recent activity.
+- **Deliverables**: inline image or PDF preview from a 5-minute signed URL, download,
+  Approve or Request changes (comment required), and a decision history.
+- **Change requests**: the client decides, raises (description only) and withdraws their own;
+  the team creates, prices, edits and withdraws its own, and owners/admins record a decision on
+  the client's behalf with a reason (AAL2 when MFA is enrolled). Approval moves the project
+  end date (with an activity) and adds a positive fee to the client's draft invoice. Every
+  transition writes an append-only `change_request_events` row; decisions write an approval,
+  an activity and an audit entry.
+- **Revisions**: each "Request changes" uses one of the accepted proposal's revisions; the
+  agency Approvals page lists deliverables over the limit with "Raise a change request".
+- **Approvals page** (`/app/[ws]/approvals`): everything waiting for clients, plus client
+  requests to price.
+- **Messages**: one thread per client; the team can post internal notes, labelled "Internal —
+  client can't see this", that the portal can never read (no policy, visibility frozen).
+- **Files**: client-visible files plus an upload area (magic bytes, EXIF stripped, rate
+  limited). **Settings**: the portal user's own notification preferences.
+- **Exit gate**: a QC-passed deliverable is shared, the client approves it in the portal and
+  an audit entry exists (E2E); a portal user of client A guessing client B's deliverable,
+  proposal, file or workspace URLs gets 404 (E2E).
+
+### What is missing / deferred
+
+- Notification delivery that honours the preferences (Phase 6 notifications).
+- Portal invoice page and payment (Phase 6); unpaid invoices show as text for now.
+- Threaded replies, per-deliverable comment threads and a client switcher for portal users
+  with several clients (`docs/LATER.md`).
+- Migration `0021` is not yet applied to the hosted Supabase project (needs your go-ahead).
+
+### Assumptions
+
+See the `[P5]` lines in `docs/ASSUMPTIONS.md` (decisions only through RPCs, the decision
+comment as the deliverable comment, one thread per client, revision limit from the proposal,
+positive fees only invoiced, team prices client-raised requests, Approvals folded into Home,
+CSP `frame-src` for PDF preview).
+
+### Security notes
+
+- Decisions run in definer RPCs that resolve the decider (this client's portal user, or an
+  owner/admin with a reason and AAL2) and raise `NOT_FOUND` for anyone else; triggers refuse
+  decisive status changes made directly, so approvals cannot be skipped or forged.
+- Approvals and change request events are append-only (`app.prevent_mutation`).
+- Portal pages validate ids and return 404 for anything outside the user's client; files
+  still go only through `/api/files/[id]`.
+- Rate limits: portal comment 30/min (decisions, messages, raised requests), file upload 60/h.
+- No new service-role use and no new dependency. CSP `frame-src` now allows only the
+  Supabase origin (signed PDF previews).
+
+### Known issues
+
+- Portal users linked to several clients in one workspace see the oldest link only.
+- Invoice totals for the draft are recomputed by the change request RPC until Phase 6 adds
+  invoice total triggers.
+
+### Next phase
+
+Phase 6 — invoicing and payments, notifications and jobs, dashboard KPIs.
