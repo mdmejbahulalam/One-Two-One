@@ -119,6 +119,8 @@ export async function capturedLink(to: string, pattern: RegExp): Promise<string>
 
 /** Signs in a seeded user (supabase/seed.sql, password Password123!). */
 export async function signIn(page: Page, email: string, next?: string): Promise<void> {
+  // Parallel specs all sign in from 127.0.0.1 and would trip the 5/min sign-in limit.
+  await resetRateLimits();
   await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('Password123!');
