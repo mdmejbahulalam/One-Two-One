@@ -7,6 +7,7 @@ export const RATE_LIMITS = {
   fileUpload: { max: 60, windowSec: 3600 },
   publicSigning: { max: 10, windowSec: 60 },
   csvImport: { max: 5, windowSec: 3600 },
+  checkout: { max: 10, windowSec: 60 },
 } as const satisfies Record<string, { max: number; windowSec: number }>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

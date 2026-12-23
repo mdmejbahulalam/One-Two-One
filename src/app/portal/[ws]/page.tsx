@@ -78,16 +78,12 @@ export default async function PortalHome({ params }: PageProps<'/portal/[ws]'>) 
               <li key={item.key} className="flex flex-wrap items-center gap-3 p-3">
                 <span className="text-sm text-fg-muted">{ATTENTION_LABELS[item.kind]}</span>
                 <span className="min-w-0 flex-1 font-medium">{item.title}</span>
-                {item.href ? (
-                  <Button asChild variant="primary" size="sm">
-                    <Link href={item.href}>
-                      {item.action}
-                      <span className="sr-only"> {item.title}</span>
-                    </Link>
-                  </Button>
-                ) : (
-                  <span className="text-sm text-fg-secondary">{item.action}</span>
-                )}
+                <Button asChild variant="primary" size="sm">
+                  <Link href={item.href}>
+                    {item.action}
+                    <span className="sr-only"> {item.title}</span>
+                  </Link>
+                </Button>
               </li>
             ))}
           </ul>

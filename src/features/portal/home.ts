@@ -6,8 +6,7 @@ export interface AttentionItem {
   kind: 'deliverable' | 'change' | 'proposal' | 'contract' | 'invoice' | 'file';
   title: string;
   action: string;
-  /** Null when there is no page yet (invoices: Phase 6); shown as plain text. */
-  href: string | null;
+  href: string;
 }
 
 export interface PortalProject {
@@ -111,8 +110,8 @@ export async function getPortalHome(slug: string, clientId: string) {
       key: `i-${i.id}`,
       kind: 'invoice' as const,
       title: `Invoice ${i.number}`,
-      action: 'Unpaid',
-      href: null,
+      action: 'View invoice',
+      href: `${base}/invoices/${i.id}`,
     })),
     ...(requests.data ?? []).map((r) => ({
       key: `f-${r.id}`,

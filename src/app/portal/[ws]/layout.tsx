@@ -18,6 +18,7 @@ export default async function PortalLayout({ children, params }: LayoutProps<'/p
     { label: 'Deliverables', href: `${base}/deliverables` },
     { label: 'Changes', href: `${base}/changes` },
     { label: 'Messages', href: `${base}/messages` },
+    { label: 'Invoices', href: `${base}/invoices` },
     { label: 'Files', href: `${base}/files` },
     { label: 'Settings', href: `${base}/settings` },
   ];
