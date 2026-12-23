@@ -50,6 +50,8 @@ export function settingsTabs(slug: string, role: MemberRole): { label: string; h
     { label: 'Security', href: `${base}/security` },
     notifications,
     { label: 'Audit log', href: `${base}/audit-log` },
+    { label: 'Data', href: `${base}/data` },
+    ...(role === 'owner' ? [{ label: 'Billing', href: `${base}/billing` }] : []),
     { label: 'Trash', href: `${base}/trash` },
   ];
 }

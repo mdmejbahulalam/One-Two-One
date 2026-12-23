@@ -1,9 +1,11 @@
 import { Bell } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CursorPager } from '@/components/ui/cursor-pager';
 import { EmptyState } from '@/components/ui/states';
 import { listNotifications } from '@/features/notifications/queries';
 import { requireWorkspace } from '@/lib/auth/session';
+import { PAGE_SIZE } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
 import { markReadAction } from './actions';
 import { MarkAllRead, NotificationItem } from './notification-list';
@@ -15,10 +17,18 @@ export default async function NotificationsPage({
   searchParams,
 }: PageProps<'/app/[ws]/notifications'>) {
   const { ws } = await params;
-  const { filter } = await searchParams;
+  const { filter, before } = await searchParams;
   const ctx = await requireWorkspace(ws);
   const unreadOnly = filter === 'unread';
-  const rows = await listNotifications(ctx.workspace.id, { unreadOnly });
+  const page = await listNotifications(ctx.workspace.id, {
+    unreadOnly,
+    before,
+    limit: PAGE_SIZE + 1,
+  });
+  const rows = page.slice(0, PAGE_SIZE);
+  const oldest = page.length > PAGE_SIZE ? rows.at(-1) : undefined;
+  const base = `/app/${ctx.workspace.slug}/notifications${unreadOnly ? '?filter=unread' : ''}`;
+  const sep = unreadOnly ? '&' : '?';
   const slug = ctx.workspace.slug;
   const hasUnread = rows.some((n) => !n.readAt);
   return (
@@ -67,6 +77,13 @@ export default async function NotificationsPage({
             />
           ))}
         </ul>
+      ) : null}
+      {rows.length ? (
+        <CursorPager
+          label="Notifications"
+          first={typeof before === 'string' ? base : null}
+          next={oldest ? `${base}${sep}before=${encodeURIComponent(oldest.createdAt)}` : null}
+        />
       ) : (
         <EmptyState
           icon={Bell}

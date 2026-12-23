@@ -22,7 +22,7 @@ export interface ActionError {
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: ActionError };
 
-const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
+export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   UNAUTHENTICATED: 'Please sign in to continue.',
   FORBIDDEN: 'You do not have permission to do that.',
   NOT_FOUND: 'We could not find that.',

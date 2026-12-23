@@ -46,6 +46,8 @@ export interface WorkspaceSummary {
   logo_path: string | null;
   require_mfa: boolean;
   owner_id: string;
+  /** Set while an owner-requested deletion is in its 7-day grace period. */
+  deletion_requested_at: string | null;
 }
 
 export interface WorkspaceContext {
@@ -66,7 +68,9 @@ export const requireWorkspace = cache(async (slug: string): Promise<WorkspaceCon
   const supabase = await createClient();
   const { data: workspace } = await supabase
     .from('workspaces')
-    .select('id, name, slug, timezone, currency, brand_color, logo_path, require_mfa, owner_id')
+    .select(
+      'id, name, slug, timezone, currency, brand_color, logo_path, require_mfa, owner_id, deletion_requested_at',
+    )
     .eq('slug', slug.toLowerCase())
     .is('deleted_at', null)
     .maybeSingle();

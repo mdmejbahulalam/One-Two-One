@@ -5,6 +5,7 @@ import {
   renderOutboxEmail,
   type DigestItem,
 } from '@/features/notifications/templates';
+import { runExports } from '@/features/workspace/data-rights/export';
 import { email } from '@/lib/adapters/email';
 import { serverEnv } from '@/lib/env';
 // Service role: cron jobs run without a user session (spec §5.2). Each job below either
@@ -21,6 +22,7 @@ export const JOB_NAMES = [
   'reminders',
   'email-outbox',
   'purge',
+  'exports',
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 
@@ -137,6 +139,9 @@ export async function runJob(job: JobName): Promise<{ processed: number }> {
         break;
       case 'purge':
         processed = await purge(admin);
+        break;
+      case 'exports':
+        processed = await runExports();
         break;
     }
     if (run) {

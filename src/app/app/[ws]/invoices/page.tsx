@@ -2,6 +2,7 @@ import { Receipt } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { InvoicesTable } from '@/components/invoices/invoices-table';
+import { CursorPager } from '@/components/ui/cursor-pager';
 import { EmptyState } from '@/components/ui/states';
 import { listInvoices } from '@/features/invoices/queries';
 import { requireWorkspace } from '@/lib/auth/session';
@@ -26,12 +27,12 @@ export default async function InvoicesPage({
   searchParams,
 }: PageProps<'/app/[ws]/invoices'>) {
   const { ws } = await params;
-  const { status } = await searchParams;
+  const { status, after } = await searchParams;
   const ctx = await requireWorkspace(ws);
   const filter = FILTERS.find((f) => f.key === status) ?? FILTERS[0];
   const supabase = await createClient();
-  const [rows, { data: clients }, { data: proposals }] = await Promise.all([
-    listInvoices(ctx.workspace.id, { statuses: filter?.statuses }),
+  const [{ rows, nextCursor }, { data: clients }, { data: proposals }] = await Promise.all([
+    listInvoices(ctx.workspace.id, { statuses: filter?.statuses, cursor: after }),
     supabase
       .from('clients')
       .select('id, name')
@@ -47,6 +48,13 @@ export default async function InvoicesPage({
       .order('accepted_at', { ascending: false }),
   ]);
   const slug = ctx.workspace.slug;
+  const listHref = (cursor?: string) => {
+    const qs = new URLSearchParams();
+    if (filter && filter.key !== 'all') qs.set('status', filter.key);
+    if (cursor) qs.set('after', cursor);
+    const str = qs.toString();
+    return `/app/${slug}/invoices${str ? `?${str}` : ''}`;
+  };
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -83,7 +91,14 @@ export default async function InvoicesPage({
         ))}
       </nav>
       {rows.length ? (
-        <InvoicesTable rows={rows} showClient hrefFor={(id) => `/app/${slug}/invoices/${id}`} />
+        <>
+          <InvoicesTable rows={rows} showClient hrefFor={(id) => `/app/${slug}/invoices/${id}`} />
+          <CursorPager
+            label="Invoices"
+            first={after ? listHref() : null}
+            next={nextCursor ? listHref(nextCursor) : null}
+          />
+        </>
       ) : (
         <EmptyState
           icon={Receipt}

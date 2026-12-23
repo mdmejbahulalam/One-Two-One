@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
+import { showPlanLimit } from '@/components/billing/plan-limit-dialog';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import type { ActionResult } from '@/lib/errors';
 
@@ -22,6 +24,10 @@ export function FormMessage({
   state: ActionResult<unknown> | null;
   success?: string;
 }) {
+  const planLimit = state?.ok === false && state.error.code === 'PLAN_LIMIT';
+  useEffect(() => {
+    if (planLimit) showPlanLimit();
+  }, [planLimit, state]);
   if (!state) return null;
   if (state.ok) {
     return success ? (

@@ -2,6 +2,7 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import type { InvoiceStatus } from '@/lib/invoices/rules';
+import { decodeCursor, encodeCursor, PAGE_SIZE, pgrstQuote, takePage } from '@/lib/pagination';
 import { createClient } from '@/lib/supabase/server';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
@@ -80,8 +81,8 @@ const toRow = (i: ListRow): InvoiceRow => ({
 /** Invoices of a workspace (owner/admin) or of the portal user's client (RLS decides). */
 export async function listInvoices(
   workspaceId: string,
-  filter: { clientId?: string; statuses?: InvoiceStatus[] } = {},
-): Promise<InvoiceRow[]> {
+  filter: { clientId?: string; statuses?: InvoiceStatus[]; cursor?: unknown } = {},
+): Promise<{ rows: InvoiceRow[]; nextCursor: string | null }> {
   const supabase = await createClient();
   let q = supabase
     .from('invoices')
@@ -90,12 +91,23 @@ export async function listInvoices(
     .is('client.deleted_at', null)
     .order('issue_date', { ascending: false })
     .order('number', { ascending: false })
-    .limit(500);
+    .limit(PAGE_SIZE + 1);
   if (filter.clientId) q = q.eq('client_id', filter.clientId);
   if (filter.statuses?.length) q = q.in('status', filter.statuses);
+  // Keyset on (issue_date, number), matching the sort and invoices_workspace_issue_idx.
+  const after = decodeCursor(filter.cursor, 2);
+  if (after) {
+    const [date, num] = after.map(pgrstQuote);
+    q = q.or(`issue_date.lt.${date ?? ''},and(issue_date.eq.${date ?? ''},number.lt.${num ?? ''})`);
+  }
   const { data, error } = await q;
   if (error) throw error;
-  return (data as unknown as ListRow[]).map(toRow);
+  const page = takePage((data as unknown as ListRow[]).map(toRow));
+  const last = page.rows.at(-1);
+  return {
+    rows: page.rows,
+    nextCursor: page.hasMore && last ? encodeCursor([last.issueDate, last.number]) : null,
+  };
 }
 
 export const getInvoice = cache(async (workspaceId: string, id: string): Promise<InvoiceDetail> => {

@@ -1,3 +1,4 @@
+import { captureError } from '@/lib/adapters/errors';
 import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
 import type { z } from 'zod';
@@ -45,7 +46,7 @@ export async function runAction<T>(body: () => Promise<T>): Promise<ActionResult
   } catch (err) {
     unstable_rethrow(err);
     const error = toActionError(err);
-    if (error.code === 'INTERNAL') console.error('[action] unexpected error', err);
+    if (error.code === 'INTERNAL') await captureError(err, { where: 'action' });
     return fail(error.code, error.message, error.fieldErrors);
   }
 }

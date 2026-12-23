@@ -1,5 +1,6 @@
 'use server';
 
+import { captureError } from '@/lib/adapters/errors';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -84,7 +85,7 @@ export async function signContractAction(
       });
     } catch (err) {
       // The signature is recorded either way; the agency can re-create the PDF.
-      console.error('[contract] signed PDF could not be stored', err);
+      await captureError(err, { where: 'contract.pdf' });
     }
     return null;
   });

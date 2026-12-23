@@ -1,4 +1,5 @@
 import 'server-only';
+import { log } from '@/lib/log';
 // Service role: audit_logs is append-only and has no INSERT grant for users, so that
 // nobody can forge entries. Team changes are audited by database triggers; this module
 // records account events (sign-in, failed sign-in, sign-out, MFA changes) server-side.
@@ -42,8 +43,11 @@ export async function audit(entry: AuditEntry): Promise<void> {
         ip: await clientIp(),
         user_agent: await userAgent(),
       });
-    if (error) console.error(`[audit] could not record ${entry.action}: ${error.code}`);
+    if (error) log.error('audit.not_recorded', { action: entry.action, code: error.code });
   } catch (e) {
-    console.error(`[audit] could not record ${entry.action}`, e instanceof Error ? e.name : '');
+    log.error('audit.not_recorded', {
+      action: entry.action,
+      type: e instanceof Error ? e.name : 'unknown',
+    });
   }
 }

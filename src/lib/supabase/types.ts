@@ -3299,11 +3299,11 @@ export type Database = {
       };
       job_apply_subscription: {
         Args: {
-          p_customer: string;
-          p_period_end: string;
+          p_customer?: string;
+          p_period_end?: string;
           p_plan: string;
           p_status: Database['public']['Enums']['subscription_status'];
-          p_subscription: string;
+          p_subscription?: string;
           p_ws: string;
         };
         Returns: undefined;

@@ -1,10 +1,13 @@
+import Link from 'next/link';
 import { signOutAction } from '@/app/(auth)/actions';
+import { PlanLimitDialog } from '@/components/billing/plan-limit-dialog';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import { AppShell } from '@/components/shell/app-shell';
 import { navItems, settingsTabs } from '@/components/shell/nav';
 import type { PaletteCommand } from '@/components/ui/command-palette';
 import { unreadCount } from '@/features/notifications/queries';
 import { requireWorkspace } from '@/lib/auth/session';
+import { formatDateTime } from '@/lib/dates';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function WorkspaceLayout({ children, params }: LayoutProps<'/app/[ws]'>) {
@@ -69,7 +72,27 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
         />
       }
     >
+      {ctx.workspace.deletion_requested_at ? (
+        <p
+          role="status"
+          data-testid="deletion-banner"
+          className="mb-4 rounded-md border border-danger-solid/40 bg-danger-bg px-3 py-2 text-base text-danger"
+        >
+          This workspace is scheduled for deletion on{' '}
+          {formatDateTime(
+            new Date(new Date(ctx.workspace.deletion_requested_at).getTime() + 7 * 86_400_000),
+            ctx.workspace.timezone,
+          )}
+          .{' '}
+          {ctx.role === 'owner' ? (
+            <Link href={`/app/${slug}/settings/data`}>Cancel deletion</Link>
+          ) : (
+            'Ask the owner if this is a mistake.'
+          )}
+        </p>
+      ) : null}
       {children}
+      <PlanLimitDialog slug={slug} isOwner={ctx.role === 'owner'} />
     </AppShell>
   );
 }

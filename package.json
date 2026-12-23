@@ -20,7 +20,8 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local --schema public > src/lib/supabase/types.ts && prettier --write src/lib/supabase/types.ts",
-    "db:types:local": "tsx scripts/db-local.ts types"
+    "db:types:local": "tsx scripts/db-local.ts types",
+    "plan:set": "tsx scripts/set-plan.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

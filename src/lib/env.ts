@@ -25,11 +25,19 @@ export const serverEnvSchema = publicEnvSchema
     PAYMENTS_PROVIDER: z.enum(['manual', 'stripe']).default('manual'),
     STRIPE_SECRET_KEY: optionalString,
     STRIPE_WEBHOOK_SECRET: optionalString,
+    // Stripe Price ids for the SaaS plans (recurring monthly). Without one, that plan shows "Contact us".
+    STRIPE_PRICE_PRO: optionalString,
+    STRIPE_PRICE_AGENCY: optionalString,
     RATE_LIMIT_PROVIDER: z.enum(['postgres', 'upstash']).default('postgres'),
     UPSTASH_REDIS_REST_URL: optionalString,
     UPSTASH_REDIS_REST_TOKEN: optionalString,
     CRON_SECRET: z.string().min(32, 'CRON_SECRET must be at least 32 characters'),
     SENTRY_DSN: optionalString,
+    // Shown on Billing ("Contact us") when a plan cannot be bought online.
+    SUPPORT_EMAIL: z
+      .email()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
     // Development/E2E only: the console email adapter also appends messages to this file.
     EMAIL_CAPTURE_FILE: optionalString,
   })

@@ -14,7 +14,7 @@ export interface NotificationRow {
 /** The signed-in user's notifications in a workspace (RLS: user_id = auth.uid()). */
 export async function listNotifications(
   workspaceId: string,
-  opts: { unreadOnly?: boolean; limit?: number } = {},
+  opts: { unreadOnly?: boolean; limit?: number; before?: unknown } = {},
 ): Promise<NotificationRow[]> {
   const supabase = await createClient();
   let q = supabase
@@ -24,6 +24,8 @@ export async function listNotifications(
     .order('created_at', { ascending: false })
     .limit(opts.limit ?? 100);
   if (opts.unreadOnly) q = q.is('read_at', null);
+  if (typeof opts.before === 'string' && !Number.isNaN(Date.parse(opts.before)))
+    q = q.lt('created_at', opts.before);
   const { data, error } = await q;
   if (error) throw error;
   return data.map((n) => ({

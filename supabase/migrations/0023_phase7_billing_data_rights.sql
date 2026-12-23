@@ -216,8 +216,8 @@ grant execute on function app.purge_deleted(int) to service_role;
 -- delete data; the plan-limit triggers only block new creates.
 -- ---------------------------------------------------------------------------------
 create or replace function public.job_apply_subscription(
-  p_ws uuid, p_plan text, p_status public.subscription_status, p_period_end timestamptz,
-  p_customer text, p_subscription text)
+  p_ws uuid, p_plan text, p_status public.subscription_status, p_period_end timestamptz default null,
+  p_customer text default null, p_subscription text default null)
 returns void
 language sql set search_path = ''
 as $$

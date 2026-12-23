@@ -1,3 +1,4 @@
+import { captureError } from '@/lib/adapters/errors';
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { serverEnv } from '@/lib/env';
@@ -29,7 +30,7 @@ export async function GET(request: Request, { params }: RouteContext<'/api/cron/
     const result = await runJob(job as JobName);
     return NextResponse.json({ job, ...result });
   } catch (e) {
-    console.error(`[cron] ${job} failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+    await captureError(e, { where: `cron:${job}` });
     return NextResponse.json({ job, error: 'Job failed' }, { status: 500 });
   }
 }
