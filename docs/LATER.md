@@ -8,7 +8,8 @@ Seams are designed in; no code is built for these yet. TODOs live only in this f
 - **Time tracking extras** — currency conversion when a project's currency differs from the workspace's cost-rate currency; timesheet approval; reminders for empty days.
 - **Warning extras** — notify or email a digest when a warning appears; un-snooze from the UI; per-client thresholds; warnings from email/calendar integrations.
 - **AI meeting summaries / follow-up drafts** — `activity_kind` includes `meeting`.
-- **Renewal, feedback, referral tools; white-labelling** — `workspaces.custom_domain` column reserved (nullable, unused).
+- **White-labelling** — `workspaces.custom_domain` column reserved (nullable, unused).
+- **Renewal, feedback and referral extras** — renewal proposals generated from the current contract; automatic feedback requests (for example after a project closes or every quarter); feedback trends per client and team member; referral rewards or discounts; a public referral link for people without portal access; e-signature of renewals.
 - **Orphaned storage objects** — if a `files` row cannot be written after an upload (for example the plan's storage limit), the object may stay in the bucket; a cleanup job compares bucket paths with `files.storage_path`.
 - **Server-side pagination for very large client lists** — the list loads up to 2,000 clients; beyond that, page and sort in SQL.
 - **Unicode font in signed PDFs** — embed a font (for example Noto Sans) so non-Latin-1 names print correctly; the web view already does.

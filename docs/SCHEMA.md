@@ -366,3 +366,9 @@ index takes over on larger workspaces.
 - `client_reports`: one per client and period (`period_start`, `period_end`, at most 366 days); `title`, team `summary` (markdown), `data` (jsonb snapshot from `app.report_data`), status `draft | sent`, `sent_at`/`sent_by`, `created_by` (null when the monthly job drafted it), `generated_at`. Sent reports are frozen by a trigger; direct edits may change only the title and summary of a draft.
 - `clients.monthly_reports`: draft last month's report automatically (owner/admin only can change it).
 - `generate_report(client, start, end)` creates or refreshes a draft; `send_report(report)` freezes it and notifies the client's portal users; `job_draft_monthly_reports()` (service role) drafts last month for opted-in clients.
+
+## Renewals, feedback and referrals — `0029_phase12_renewals_feedback_referrals.sql`
+
+- `client_renewals`: append-only history of renewal decisions (`previous_date`, outcome `renewed | ended`, `new_date` and `monthly_value_minor` when renewed, `note`, `decided_by`). `record_renewal(client, outcome, new_date?, new_value?, note?)` moves `clients.renewal_date`/value forward or ends the client. `job_renewal_reminders()` (service role) notifies the client's team 30 and 7 days before.
+- `feedback_requests`: one open request per client (partial unique index); `question`, answer `score` (0–10), `comment`, `responded_by`/`responded_at`. Answered with `answer_feedback(request, score, comment)`.
+- `referrals`: business referred by a client's portal user (`referred_name`, optional `referred_email`/`referred_company`, `note`), status `new | contacted | won | lost`, `lead_client_id` set by `convert_referral(referral)`.

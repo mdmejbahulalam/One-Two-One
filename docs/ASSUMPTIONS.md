@@ -129,3 +129,10 @@ One line each, with the phase in which the assumption was made.
 - [P11] Only client-visible tasks are listed by name; internal tasks count toward "tasks completed" without their titles, so internal work never leaks to the client.
 - [P11] Monthly drafts are made for the previous calendar month in the workspace time zone and are never sent automatically; a person reviews and sends each one. The job runs daily and is idempotent.
 - [P11] Sending notifies the client's portal users (in the portal and, by default, by email with a link). The PDF is rendered on request from the snapshot rather than stored as a file.
+- [P12] Renewals use the existing `clients.renewal_date` rather than contracts (contracts have no end date). Recording an outcome is owner/admin only because it changes the client's monthly value; members see renewals of their clients without the value.
+- [P12] "Did not renew" ends the client and clears its renewal date; it does not touch projects, invoices or portal access, which the team handles as before.
+- [P12] Renewal reminders go to the client's team (assigned members plus owners/admins) 30 and 7 days before, once each; nothing is sent to the client.
+- [P12] Feedback uses the standard 0–10 "how likely are you to recommend us" question (editable per request) and the usual NPS bands: 9–10 promoters, 7–8 passives, 0–6 detractors. A client has at most one open request; answers cannot be edited.
+- [P12] Any team member with access to a client can ask for feedback; only owners/admins withdraw unanswered requests.
+- [P12] Referrals come only from signed-in portal users and are seen by owners/admins and the members assigned to the referring client. The referred person's email is optional and the form asks clients to share it only with consent; it is never emailed automatically.
+- [P12] "Convert to lead" creates a lead client named after the company (or the person) with a note holding the contact details; it does not create a contact record or send anything.

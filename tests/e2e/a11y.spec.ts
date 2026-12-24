@@ -44,6 +44,9 @@ const TEAM_PAGES = [
   '/app/northwind/settings/rates',
   '/app/northwind/settings/warnings',
   '/app/northwind/warnings',
+  '/app/northwind/renewals',
+  '/app/northwind/feedback',
+  '/app/northwind/referrals',
 ];
 
 const PORTAL_PAGES = [
@@ -55,6 +58,8 @@ const PORTAL_PAGES = [
   '/portal/northwind/invoices',
   `/portal/northwind/invoices/${ACME_INVOICE}`,
   '/portal/northwind/reports',
+  '/portal/northwind/feedback',
+  '/portal/northwind/refer',
   '/portal/northwind/settings',
 ];
 

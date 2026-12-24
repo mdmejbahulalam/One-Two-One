@@ -1124,3 +1124,10 @@ No new policies: `time_entries.invoice_id` is written only by the security-defin
 - `generate_report` and `send_report` are security definer: they check owner/admin on the client's workspace and AAL2 when MFA is enrolled, and write an audit row. Reports include invoices and payments, so members cannot generate them.
 - `clients.monthly_reports` can only be changed by owners/admins (trigger), although members may edit other fields of their clients.
 - Tested in `supabase/tests/rls/160_client_reports_test.sql`.
+
+## Renewals, feedback and referrals (Phase 12)
+
+- `client_renewals`: select for anyone who can access the client; no write policies (only `record_renewal`, owner/admin, AAL-checked, audited). Portal users see none.
+- `feedback_requests`: select for the team with access to the client and the client's portal users; insert by the team with access, as themselves, unanswered, in the client's workspace; delete by owner/admin while unanswered; no update policy (answers only through `answer_feedback`, which checks the caller is the client's portal user and the request is open).
+- `referrals`: select for the team with access to the referring client and its portal users; insert only by the client's portal users, as themselves, status `new`, no lead; update by owner/admin, and a trigger allows only the status to change (the lead link is set by `convert_referral`, owner/admin, AAL-checked, audited).
+- Tested in `supabase/tests/rls/170_renewals_feedback_referrals_test.sql`.

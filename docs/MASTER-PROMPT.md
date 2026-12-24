@@ -1004,8 +1004,7 @@ From §12: tools that keep clients, hear from them and grow from them.
   only by the client's portal users; updated by owners/admins (status only).
 
 **UI**
-- Renewals page: overdue and next 90 days, record an outcome (owner/admin), history on the
-  client overview.
+- Renewals page: overdue and next 90 days, record an outcome (owner/admin), recent decisions.
 - Feedback page: NPS for the last 12 months, responses, "Ask for feedback".
 - Referrals page: list, status, convert to lead.
 - Portal: Feedback (answer, past answers) and "Refer a business" (form and your referrals).
