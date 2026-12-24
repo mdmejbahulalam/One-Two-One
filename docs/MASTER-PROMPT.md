@@ -922,6 +922,29 @@ money maths, E2E timer → timesheet → project summary, axe on the new pages.
 **Tests:** pgTAP for locking, billing, release, void and isolation; E2E log → bill → send →
 locked → void → released.
 
+### PHASE 10 — Warnings (added after Phase 9)
+
+From §12: spot accounts going wrong before the client says so.
+
+**Kinds** (computed on read from existing rows; nothing is stored but settings and snoozes)
+- Late payment: unpaid invoice past due by N days (owner/admin only, via invoice RLS).
+- Client slow to reply: deliverable shared and not reviewed, or a team change request
+  undecided, for N days.
+- Team slow to reply: the client's latest client-visible message has no answer after N days.
+- Scope creep: N+ change requests on a project in 30 days; tracked billable time worth X% of
+  the project budget.
+- Severity is "danger" at twice the threshold.
+
+**Data:** `warning_settings` (per-workspace thresholds, null = off; admin write, member
+read), `warning_dismissals` (snooze one warning for 7 days, shared by the team),
+`client_warnings(ws, client?)` (security invoker, team members only).
+
+**UI:** Warnings page (all clients), dashboard card, client overview section, Snooze on
+each; Settings → Warnings for thresholds.
+
+**Tests:** pgTAP per kind, thresholds, snooze and isolation (member, portal, other
+workspace); E2E owner sees, snoozes and tunes; axe on the new pages.
+
 ---
 
 ## 12. LATER PHASES (design for them, do not build)

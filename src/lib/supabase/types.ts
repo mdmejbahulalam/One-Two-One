@@ -3247,6 +3247,100 @@ export type Database = {
           },
         ];
       };
+      warning_dismissals: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          dismissed_by: string;
+          id: string;
+          kind: string;
+          subject_id: string;
+          until: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          dismissed_by?: string;
+          id?: string;
+          kind: string;
+          subject_id: string;
+          until?: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          dismissed_by?: string;
+          id?: string;
+          kind?: string;
+          subject_id?: string;
+          until?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'warning_dismissals_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'warning_dismissals_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      warning_settings: {
+        Row: {
+          client_reply_days: number | null;
+          created_at: string;
+          late_payment_days: number | null;
+          scope_budget_pct: number | null;
+          scope_requests: number | null;
+          team_reply_days: number | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_reply_days?: number | null;
+          created_at?: string;
+          late_payment_days?: number | null;
+          scope_budget_pct?: number | null;
+          scope_requests?: number | null;
+          team_reply_days?: number | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          client_reply_days?: number | null;
+          created_at?: string;
+          late_payment_days?: number | null;
+          scope_budget_pct?: number | null;
+          scope_requests?: number | null;
+          team_reply_days?: number | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'warning_settings_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: true;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       workspace_counters: {
         Row: {
           created_at: string;
@@ -3352,6 +3446,20 @@ export type Database = {
         Returns: number;
       };
       cancel_workspace_deletion: { Args: { p_ws: string }; Returns: undefined };
+      client_warnings: {
+        Args: { p_client?: string; p_ws: string };
+        Returns: {
+          client_id: string;
+          client_name: string;
+          detail: string;
+          kind: string;
+          link_path: string;
+          severity: string;
+          since: string;
+          subject_id: string;
+          title: string;
+        }[];
+      };
       create_project_from_template: {
         Args: { p_client: string; p_name: string; p_start: string; p_template: string };
         Returns: string;
