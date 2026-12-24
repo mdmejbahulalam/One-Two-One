@@ -945,6 +945,39 @@ each; Settings → Warnings for thresholds.
 **Tests:** pgTAP per kind, thresholds, snooze and isolation (member, portal, other
 workspace); E2E owner sees, snoozes and tunes; axe on the new pages.
 
+### PHASE 11 — Client reports (added after Phase 10, from §12)
+
+From §12: a periodic report the agency sends each client, built from work already recorded.
+
+**Data**
+- `client_reports`: workspace, client, `period_start`/`period_end` (at most 366 days), title,
+  team `summary` (markdown, the agency's own words), `data` (jsonb snapshot of the period),
+  status `draft | sent`, `sent_at`/`sent_by`, `created_by` (null when the monthly job drafted
+  it). One report per client and period. A sent report is frozen; only drafts are edited,
+  refreshed or deleted.
+- `clients.monthly_reports` (boolean): draft last month's report automatically.
+- Snapshot (`app.report_data`): completed tasks (count; client-visible ones listed),
+  deliverables shared and approved, change requests opened and decided, tracked hours by
+  project, invoices issued and payments received, and open client-visible tasks due in the
+  30 days after the period.
+- RLS: team members with access to the client read; owner/admin create, edit, send and
+  delete (reports include money). Portal users read their client's **sent** reports only.
+- RPCs (owner/admin, AAL-checked, audited): `generate_report(client, start, end)` creates or
+  refreshes a draft; `send_report(report)` freezes it and notifies the client's portal users
+  (`report.sent`, email by default). Job `job_draft_monthly_reports()` drafts last month's
+  report for opted-in clients and notifies owners/admins (`report.drafted`).
+
+**UI**
+- Client → Reports: list; "New report" (month, or custom dates); "Draft a report every month"
+  switch.
+- Report page: the period's sections, the team summary (editable while draft), Refresh data,
+  Send to client, Delete draft, Download PDF.
+- Portal → Reports: sent reports and their PDFs.
+
+**Tests:** pgTAP for isolation (member without access, other workspace, portal sees sent
+only), snapshot contents, freeze after send and the monthly job; unit tests for period maths;
+E2E generate → edit → send → portal sees it; axe on the new pages.
+
 ---
 
 ## 12. LATER PHASES (design for them, do not build)

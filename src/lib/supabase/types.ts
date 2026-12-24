@@ -590,6 +590,76 @@ export type Database = {
           },
         ];
       };
+      client_reports: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          data: NonNullable<Json>;
+          generated_at: string;
+          id: string;
+          period_end: string;
+          period_start: string;
+          sent_at: string | null;
+          sent_by: string | null;
+          status: Database['public']['Enums']['report_status'];
+          summary: string;
+          title: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          data?: NonNullable<Json>;
+          generated_at?: string;
+          id?: string;
+          period_end: string;
+          period_start: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          status?: Database['public']['Enums']['report_status'];
+          summary?: string;
+          title: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          data?: NonNullable<Json>;
+          generated_at?: string;
+          id?: string;
+          period_end?: string;
+          period_start?: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          status?: Database['public']['Enums']['report_status'];
+          summary?: string;
+          title?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'client_reports_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_reports_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       client_tags: {
         Row: {
           client_id: string;
@@ -649,6 +719,7 @@ export type Database = {
           deleted_at: string | null;
           id: string;
           industry: string | null;
+          monthly_reports: boolean;
           monthly_value_minor: number;
           name: string;
           renewal_date: string | null;
@@ -667,6 +738,7 @@ export type Database = {
           deleted_at?: string | null;
           id?: string;
           industry?: string | null;
+          monthly_reports?: boolean;
           monthly_value_minor?: number;
           name: string;
           renewal_date?: string | null;
@@ -684,6 +756,7 @@ export type Database = {
           deleted_at?: string | null;
           id?: string;
           industry?: string | null;
+          monthly_reports?: boolean;
           monthly_value_minor?: number;
           name?: string;
           renewal_date?: string | null;
@@ -3532,6 +3605,10 @@ export type Database = {
         Returns: Json;
       };
       fulfil_file_request: { Args: { p_file: string; p_request: string }; Returns: undefined };
+      generate_report: {
+        Args: { p_client: string; p_end: string; p_start: string };
+        Returns: string;
+      };
       import_clients: { Args: { p_rows: Json; p_workspace: string }; Returns: Json };
       invitation_preview: {
         Args: { p_token: string };
@@ -3604,6 +3681,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      job_draft_monthly_reports: { Args: Record<PropertyKey, never>; Returns: number };
       job_generate_due_invoices: { Args: { p_limit: number }; Returns: number };
       job_mark_overdue_invoices: { Args: Record<PropertyKey, never>; Returns: number };
       job_purge_deleted: {
@@ -3645,6 +3723,7 @@ export type Database = {
         Args: { p_answers: Json; p_response: string; p_submit: boolean };
         Returns: Database['public']['Enums']['form_response_status'];
       };
+      send_report: { Args: { p_report: string }; Returns: undefined };
       sign_contract: {
         Args: {
           p_consent: string;
@@ -3701,6 +3780,7 @@ export type Database = {
       proposal_status: 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired';
       qc_decision: 'pass' | 'fail';
       recurring_interval: 'monthly' | 'quarterly' | 'yearly';
+      report_status: 'draft' | 'sent';
       requester_kind: 'team' | 'client';
       signer_kind: 'client' | 'agency';
       subscription_status: 'trialing' | 'active' | 'past_due' | 'canceled';
@@ -3861,6 +3941,7 @@ export const Constants = {
       proposal_status: ['draft', 'sent', 'viewed', 'accepted', 'declined', 'expired'],
       qc_decision: ['pass', 'fail'],
       recurring_interval: ['monthly', 'quarterly', 'yearly'],
+      report_status: ['draft', 'sent'],
       requester_kind: ['team', 'client'],
       signer_kind: ['client', 'agency'],
       subscription_status: ['trialing', 'active', 'past_due', 'canceled'],
