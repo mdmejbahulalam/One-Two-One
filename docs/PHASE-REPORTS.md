@@ -628,7 +628,7 @@ The follow-up named in the Phase 8 report; scope written into `docs/MASTER-PROMP
 
 - Billing several projects at once, billing from the timesheet, per-member billable rates
   (`docs/LATER.md`).
-- Migration `0026` is not applied to the hosted Supabase project yet.
+- Migration `0026` is applied to the hosted Supabase project (2026-12-24).
 
 ### Assumptions
 
