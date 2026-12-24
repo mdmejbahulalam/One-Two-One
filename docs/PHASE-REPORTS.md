@@ -699,3 +699,57 @@ None found.
 
 Remaining §12 ideas: automated client reports, integrations (email, calendar, WhatsApp), AI
 meeting summaries, renewal/feedback/referral tools, white-labelling.
+
+## Phase 11 — Client reports — 2026-12-25
+
+The next remaining §12 idea; scope written into `docs/MASTER-PROMPT.md`.
+
+### Commands run
+
+- `pnpm test:rls:local` — 1,664 pgTAP assertions in 17 files pass (new:
+  `160_client_reports_test.sql`, 39). `pnpm db:check-rls` OK; `pnpm db:types:local`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (231), `pnpm build`.
+- CI on `4abf331`: success, including the new `client-reports.spec.ts` and axe on the team
+  and portal Reports pages. The first run (`ef4db28`) failed: the team Reports page passed a
+  plain function to a client component, which Next.js cannot serialise, so it returned 500.
+  Fixed by passing the URL instead.
+
+### What works
+
+- **Client → Reports** (owner/admin): create a report for a month or custom dates. It
+  collects the period's completed tasks, deliverables shared and approved, change requests,
+  hours by project, invoices issued and payments received, and what is due in the next 30
+  days. Write a summary in your own words, refresh the data, preview, send, or delete a draft.
+- **Monthly drafts**: a per-client switch; a daily job drafts last month's report and tells
+  owners/admins. Nothing is sent without a person.
+- **Portal → Reports**: the client sees sent reports, gets a notification (email by
+  default), and can download a branded PDF. Members read reports for their clients.
+- Sent reports are frozen; internal task titles never reach the client.
+
+### What is missing / deferred
+
+- Auto-send, other schedules, charts, SEO tool data, PDF attached to the email, member-made
+  reports without money (`docs/LATER.md`).
+- Migration `0028` is not applied to the hosted Supabase project yet. The live site already
+  runs the new code, so the Reports tab fails there until it is.
+
+### Assumptions
+
+See the `[P11]` lines in `docs/ASSUMPTIONS.md`.
+
+### Security notes
+
+- No insert policy on `client_reports`: rows come only from `generate_report` (owner/admin,
+  AAL-checked, audited) and the service-role job. A trigger limits direct edits to the title
+  and summary of drafts and freezes sent reports. Portal users read sent reports of their own
+  client only. Only owners/admins can switch monthly drafts on. No new dependencies; the
+  service role is used only by the existing cron runner.
+
+### Known issues
+
+None found.
+
+### Next phase
+
+Remaining §12 ideas: integrations (email, calendar, WhatsApp), AI meeting summaries,
+renewal/feedback/referral tools, white-labelling.
