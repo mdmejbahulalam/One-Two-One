@@ -92,15 +92,18 @@ test.describe('time tracking', () => {
     await expect(page.getByText('Rate saved.')).toBeVisible();
   });
 
-  test('time stays inside the client assignment and the workspace', async ({ page }) => {
+  test('time stays inside the client assignment and the workspace', async ({ page, browser }) => {
     await signIn(page, 'leo@northwind.test', '/app/northwind/time');
     expect((await page.goto(`${ACME_PROJECT}?view=time`))?.status()).toBe(404);
     expect((await page.goto(CRAWL_TASK))?.status()).toBe(404);
     await page.goto('/app/northwind/time');
     await expect(page.getByText('Keyword clustering')).toHaveCount(0);
 
-    await signIn(page, 'owner@bluepeak.test', '/app/bluepeak/time');
-    const csv = await page.request.get('/app/northwind/time/export');
+    // Another workspace's owner, in a fresh session.
+    const other = await (await browser.newContext()).newPage();
+    await signIn(other, 'owner@bluepeak.test', '/app/bluepeak/time');
+    const csv = await other.request.get('/app/northwind/time/export');
     expect(csv.status()).toBe(404);
+    await other.context().close();
   });
 });
