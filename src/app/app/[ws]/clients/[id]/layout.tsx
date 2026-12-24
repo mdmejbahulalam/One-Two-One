@@ -25,6 +25,7 @@ export default async function ClientLayout({
     ...(hasRole(ctx.role, ['owner', 'admin'])
       ? [{ label: 'Invoices', href: `${base}/invoices` }]
       : []),
+    { label: 'Reports', href: `${base}/reports` },
     { label: 'Files', href: `${base}/files` },
     { label: 'Messages', href: `${base}/messages` },
     { label: 'Activity', href: `${base}/activity` },

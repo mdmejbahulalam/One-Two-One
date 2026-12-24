@@ -66,7 +66,8 @@ function Inlines({ inlines }: { inlines: Inline[] }) {
   );
 }
 
-function Markdown({ source }: { source: string }) {
+/** Markdown rendered for PDFs (shared with client reports). */
+export function Markdown({ source }: { source: string }) {
   return (
     <View>
       {parseMarkdown(source).map((b, n) =>
