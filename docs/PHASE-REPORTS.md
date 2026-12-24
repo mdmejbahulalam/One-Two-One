@@ -572,7 +572,7 @@ Added after Phase 7 at the owner's request, from §12 "Later phases"; the scope 
 - Turning billable time into invoice lines, locking invoiced entries, timesheet approval,
   reminders and currency conversion between project and cost-rate currencies
   (`docs/LATER.md`).
-- Migration `0025` is not applied to the hosted Supabase project (nor are `0023`/`0024`).
+- Migrations `0023`, `0024` and `0025` were applied to the hosted Supabase project on 2026-12-24 (security advisor: only the expected, role-checked RPC notices).
 
 ### Assumptions
 
