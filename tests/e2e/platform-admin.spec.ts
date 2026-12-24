@@ -75,7 +75,7 @@ test.describe('platform admin console', () => {
 
     await staff.getByLabel('Reason').fill('Unpaid invoices since October.');
     await staff.getByRole('button', { name: 'Suspend workspace' }).click();
-    await staff.getByRole('dialog').getByRole('button', { name: 'Suspend' }).click();
+    await staff.getByRole('alertdialog').getByRole('button', { name: 'Suspend' }).click();
     await expect(staff.getByRole('button', { name: 'Lift suspension' })).toBeVisible();
 
     const owner = await (await browser.newContext()).newPage();
