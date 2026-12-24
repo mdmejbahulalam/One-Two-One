@@ -360,3 +360,9 @@ index takes over on larger workspaces.
 - `warning_settings`: one row per workspace with thresholds (null = off; no row = defaults 7 / 5 / 2 / 3 / 90%). Members read, owners/admins write.
 - `warning_dismissals`: one snoozed warning (`kind`, `subject_id`) until a time, shared by the team.
 - `client_warnings(ws, client?)`: security invoker; returns kind, severity, client, subject, title, detail, link and since for the caller's visible rows. Team members only.
+
+## Client reports — `0028_phase11_client_reports.sql`
+
+- `client_reports`: one per client and period (`period_start`, `period_end`, at most 366 days); `title`, team `summary` (markdown), `data` (jsonb snapshot from `app.report_data`), status `draft | sent`, `sent_at`/`sent_by`, `created_by` (null when the monthly job drafted it), `generated_at`. Sent reports are frozen by a trigger; direct edits may change only the title and summary of a draft.
+- `clients.monthly_reports`: draft last month's report automatically (owner/admin only can change it).
+- `generate_report(client, start, end)` creates or refreshes a draft; `send_report(report)` freezes it and notifies the client's portal users; `job_draft_monthly_reports()` (service role) drafts last month for opted-in clients.

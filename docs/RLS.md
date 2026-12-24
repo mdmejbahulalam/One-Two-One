@@ -1117,3 +1117,10 @@ No new policies: `time_entries.invoice_id` is written only by the security-defin
 - `warning_settings`: select for members of the workspace; all writes owner/admin.
 - `warning_dismissals`: select/insert/update/delete for anyone who can access the client; inserts must use the client's workspace and the caller as `dismissed_by`.
 - `client_warnings` runs as the caller, so invoice warnings only reach owners/admins and members only see assigned clients; it returns nothing to portal users even though they can read some of the same rows. Tested in `supabase/tests/rls/150_warnings_test.sql`.
+
+## Client reports (Phase 11)
+
+- `client_reports`: select for anyone who can access the client, and for the client's portal users once the report is sent. No insert policy: rows come only from `generate_report` and the monthly job. Update and delete for owner/admin on drafts only; a trigger lets direct updates touch only `title` and `summary`.
+- `generate_report` and `send_report` are security definer: they check owner/admin on the client's workspace and AAL2 when MFA is enrolled, and write an audit row. Reports include invoices and payments, so members cannot generate them.
+- `clients.monthly_reports` can only be changed by owners/admins (trigger), although members may edit other fields of their clients.
+- Tested in `supabase/tests/rls/160_client_reports_test.sql`.

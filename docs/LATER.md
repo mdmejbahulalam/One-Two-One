@@ -2,7 +2,7 @@
 
 Seams are designed in; no code is built for these yet. TODOs live only in this file.
 
-- **Automated client reports** — a `reports` table (workspace_id, client_id, period_start, period_end, status, file_id, sent_at); deliverables already support report files.
+- **Report extras** — send monthly reports automatically without review; weekly or quarterly schedules; charts; ranking and traffic data from SEO tools (needs integrations); a branded email with the PDF attached instead of a portal link; let members create reports for their clients without the money sections.
 - **Email / calendar / WhatsApp integrations** — adapter folders under `src/lib/adapters/*`; `activity_source` enum already includes `email`, `calendar`, `whatsapp`.
 - **Time billing extras** — bill several projects at once; bill from the timesheet; per-member billable rates.
 - **Time tracking extras** — currency conversion when a project's currency differs from the workspace's cost-rate currency; timesheet approval; reminders for empty days.

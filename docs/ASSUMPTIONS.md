@@ -124,3 +124,8 @@ One line each, with the phase in which the assumption was made.
 - [P10] Scope creep uses what already exists: change requests per project in 30 days, and tracked billable time × project rate against the project budget. A warning turns serious at twice its threshold (budget burn: at 100% of budget).
 - [P10] A snooze lasts 7 days and applies to the whole team; any teammate with access to the client can snooze, owners/admins can lift one in SQL only (no UI yet).
 - [Deploy] The first deploy runs on Vercel's free Hobby plan, which allows only daily crons, so every job in `vercel.json` runs once a day (02:05–03:30 UTC). On a paid plan, restore the sub-daily schedules: overdue `5 * * * *`, recurring `10 * * * *`, reminders `15 * * * *`, email outbox `*/5 * * * *`, exports `*/10 * * * *`.
+- [P11] Client reports are created and sent by owners/admins only, because they include invoices and payments that members cannot see. Members with access to the client can read them.
+- [P11] A report is a frozen snapshot: the data is computed when it is created or refreshed, and sending freezes it, so a sent report never changes when later work is recorded.
+- [P11] Only client-visible tasks are listed by name; internal tasks count toward "tasks completed" without their titles, so internal work never leaks to the client.
+- [P11] Monthly drafts are made for the previous calendar month in the workspace time zone and are never sent automatically; a person reviews and sends each one. The job runs daily and is idempotent.
+- [P11] Sending notifies the client's portal users (in the portal and, by default, by email with a link). The PDF is rendered on request from the snapshot rather than stored as a file.
