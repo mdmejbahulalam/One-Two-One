@@ -1098,3 +1098,12 @@ non-author passes QC. `100_portal_scope_test.sql` covers client decisions on del
 the real Supabase API with signed-in seed users.
 
 `120_billing_data_rights_test.sql` covers export requests (owner/admin only, one open request, no direct writes, invisible to members and other workspaces, audited), the service-role-only export claim, owner-only workspace deletion with the typed name, AAL2 when MFA is enrolled, cancel, the 7-day grace period before the purge hard-deletes a workspace and its rows, subscriptions that users cannot change (admins cannot even read them), audited plan changes, and a downgrade that deletes nothing but blocks new clients. `tests/e2e/isolation.spec.ts` checks every seeded role in both workspaces against team and portal URLs (404 for everything not theirs).
+
+## Time tracking (Phase 8)
+
+| Table          | Select                                 | Insert                                         | Update / delete             |
+| -------------- | -------------------------------------- | ---------------------------------------------- | --------------------------- |
+| `time_entries` | team members who can access the client | own entries on accessible clients              | own entries, or owner/admin |
+| `member_rates` | owner/admin                            | owner/admin, for members of the workspace only | owner/admin                 |
+
+Portal users have no policy on either table. Tested in `supabase/tests/rls/130_time_tracking_test.sql`.

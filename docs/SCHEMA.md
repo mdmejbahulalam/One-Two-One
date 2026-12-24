@@ -341,3 +341,10 @@ tasks / 20k notifications, run as the signed-in owner so RLS applies):
 Notifications already used `notifications_user_created_idx` (0.05 ms). Substring client search
 stays a sequential scan at this size (~76 ms, dominated by the RLS check per row); the trigram
 index takes over on larger workspaces.
+
+## Time tracking — `0025_phase8_time_tracking.sql`
+
+- `time_entries`: workspace, client, project, optional task, user, `entry_date`, `started_at`/`ended_at`, `minutes` (1–1440), note, billable. A running timer has `started_at` and no minutes; a partial unique index allows one per user. Trigger `time_entries_consistency` derives project and client from the task (and workspace from the project), keeps the author fixed and requires the author to be a member.
+- `member_rates`: one internal hourly cost per member per workspace (`cost_rate_minor`, currency).
+- `projects.hourly_rate_minor`: billable rate per hour in the project currency.
+- `start_timer(task)`, `stop_timer()`: invoker rights, so RLS applies. `project_time_summary(project)`: per-task estimate, logged and billable minutes; `cost_minor` only for owner/admin.

@@ -269,3 +269,10 @@ Development:
 | `pg`, `@types/pg`                                      | Postgres driver for the embedded-Postgres harness.                          |
 | `tsx`                                                  | Runs the TypeScript harness script without a build step.                    |
 | `@types/papaparse`                                     | Types for papaparse.                                                        |
+
+## Time tracking (Phase 8)
+
+- Data: `time_entries`, `member_rates`, `projects.hourly_rate_minor` (see SCHEMA). Timers are rows with `started_at` and no minutes; the database guarantees one per person and derives client/project from the task.
+- Server: `src/features/time/queries.ts` (reads, RLS), `src/app/app/[ws]/time/actions.ts` (Server Actions: timer, log/edit/delete, rates). The project summary is one RPC so cost rates are applied in the database and only returned to owners/admins.
+- UI: task Time section, top-bar running timer (rendered by the workspace layout; the clock ticks with `useSyncExternalStore`), Timesheet with CSV (`/time/export`, reusing `toCsv`), project Time view, Settings → Rates. Duration parsing and week maths live in `src/lib/time/duration.ts` with unit tests.
+- No new dependencies.

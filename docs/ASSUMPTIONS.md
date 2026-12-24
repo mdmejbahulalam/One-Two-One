@@ -108,3 +108,9 @@ One line each, with the phase in which the assumption was made.
 - [P7] Cursor pagination: invoices (keyset on issue date + number) and notifications (created_at) page at 50 rows; the audit log already did. The clients list keeps its virtualised client-side table (up to 2,000 rows) so sorting and filters stay instant; activity and messages show the latest 200.
 - [P7] The keyboard-only check covers the skip link, creating a client and a contact, and dialog focus handling; Kanban keyboard moves are covered in the Phase 4 spec. The rest of the golden path uses the same components.
 - [P7] Error tracking sends only the error type, message and a short stack (no request data) to Sentry by envelope POST; without `SENTRY_DSN` errors are JSON log lines only.
+- [P8] Time tracking was not in the original build plan; it was added as Phase 8 from §12 "Later phases", with the scope written into `docs/MASTER-PROMPT.md`.
+- [P8] Time belongs to a project and usually a task; client and project always come from the task, so an entry cannot point at a client the task is not for. Portal users never see time.
+- [P8] Everyone on a client sees all time logged on it; people edit and delete only their own entries, owners and admins any. One running timer per person; starting another stops the first. A stopped timer logs at least one minute, at most 24 hours.
+- [P8] An entry's date is the workspace's local date; weeks run Monday to Sunday.
+- [P8] Money: billable value = billable minutes × the project's hourly rate; budget used = billable value ÷ project budget; cost = minutes × each member's cost rate (in the workspace currency, assumed to match the project's); margin = billable value − cost. Cost rates and margins are owner/admin only and never leave the database for other roles.
+- [P8] Estimates go on the task form (up to 999 hours). Logged time is not yet turned into invoice lines (see LATER).
