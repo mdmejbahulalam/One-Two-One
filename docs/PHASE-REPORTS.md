@@ -809,3 +809,61 @@ None found.
 
 Remaining §12 ideas: integrations (email, calendar, WhatsApp), AI meeting summaries and
 follow-up drafts, white-labelling (custom domains).
+
+## Phase 13 — Platform admin console — 2026-12-25
+
+Not from §12: a console for the people who run One Two One. Scope written into
+`docs/MASTER-PROMPT.md`.
+
+### Commands run
+
+- `pnpm test:rls:local`: 1,836 pgTAP assertions in 19 files pass, including the new
+  `180_platform_admin_test.sql` (36). The tenant isolation suite still passes with the stricter
+  access helpers. `pnpm db:check-rls` OK; `pnpm db:types:local`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (236) and `pnpm build` pass.
+- CI on `8badfac`: success, including the new `platform-admin.spec.ts` and axe on the console
+  and suspended pages. The first run (`7719e78`) failed because the test looked for the suspend
+  confirmation by the wrong role (it is an alert dialog). The test was fixed; the app was not
+  changed.
+
+### What works
+
+- **`/admin`** (platform admins only; two-factor is always required):
+  - **Overview:** totals, sign-ups, plans, the last run of each job, and the email queue.
+  - **Workspaces:** search, then a page per workspace with plan, usage, team and recent
+    actions, where an admin changes the plan or suspends the workspace and lifts it again.
+  - **Users:** search by email or name.
+  - **Log:** everything platform admins did, including opening a workspace.
+- **Suspension:** the workspace's team and its portal users are locked out at the database
+  level and see `/suspended/[ws]` with the reason. Scheduled jobs keep running.
+- Admins are added with SQL only (`docs/DEPLOYMENT.md` §1).
+
+### What is missing / deferred
+
+- Managing admins from the console, support impersonation, emailing the owner on suspension,
+  and growth charts (`docs/LATER.md`).
+- Migration `0030` is applied to the hosted Supabase project (2026-12-25), and the owner has
+  been added as a platform admin. The security advisor shows only the expected notices.
+
+### Assumptions
+
+See the `[P13]` lines in `docs/ASSUMPTIONS.md`.
+
+### Security notes
+
+- There is no service role and no table access. Every console read and write goes through a
+  security-definer function that checks platform-admin membership and AAL2. Writes and
+  workspace views are logged to an append-only table. Only metadata and counts are returned,
+  never client content. Non-admins get a 404, so the console's existence is not confirmed.
+- Suspension is enforced in the RLS helpers, so it holds for direct API calls too.
+  `my_suspension` reveals a suspension only to that workspace's own members and portal users.
+- No new dependencies. The E2E test generates TOTP codes with `node:crypto`.
+
+### Known issues
+
+None found.
+
+### Next phase
+
+Remaining §12 ideas: integrations (email, calendar, WhatsApp), AI meeting summaries and
+follow-up drafts, white-labelling (custom domains).
