@@ -1876,6 +1876,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      member_rates: {
+        Row: {
+          cost_rate_minor: number;
+          created_at: string;
+          currency: string;
+          id: string;
+          updated_at: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_rate_minor: number;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          updated_at?: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          cost_rate_minor?: number;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          updated_at?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'member_rates_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       memberships: {
         Row: {
           created_at: string;
@@ -2410,6 +2449,7 @@ export type Database = {
           deleted_at: string | null;
           description: string | null;
           end_date: string | null;
+          hourly_rate_minor: number | null;
           id: string;
           name: string;
           proposal_id: string | null;
@@ -2430,6 +2470,7 @@ export type Database = {
           deleted_at?: string | null;
           description?: string | null;
           end_date?: string | null;
+          hourly_rate_minor?: number | null;
           id?: string;
           name: string;
           proposal_id?: string | null;
@@ -2449,6 +2490,7 @@ export type Database = {
           deleted_at?: string | null;
           description?: string | null;
           end_date?: string | null;
+          hourly_rate_minor?: number | null;
           id?: string;
           name?: string;
           proposal_id?: string | null;
@@ -3078,6 +3120,87 @@ export type Database = {
           },
         ];
       };
+      time_entries: {
+        Row: {
+          billable: boolean;
+          client_id: string;
+          created_at: string;
+          ended_at: string | null;
+          entry_date: string;
+          id: string;
+          minutes: number | null;
+          note: string | null;
+          project_id: string;
+          started_at: string | null;
+          task_id: string | null;
+          updated_at: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          billable?: boolean;
+          client_id: string;
+          created_at?: string;
+          ended_at?: string | null;
+          entry_date?: string;
+          id?: string;
+          minutes?: number | null;
+          note?: string | null;
+          project_id: string;
+          started_at?: string | null;
+          task_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          workspace_id: string;
+        };
+        Update: {
+          billable?: boolean;
+          client_id?: string;
+          created_at?: string;
+          ended_at?: string | null;
+          entry_date?: string;
+          id?: string;
+          minutes?: number | null;
+          note?: string | null;
+          project_id?: string;
+          started_at?: string | null;
+          task_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'time_entries_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'time_entries_project_id_fkey';
+            columns: ['project_id'];
+            isOneToOne: false;
+            referencedRelation: 'projects';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'time_entries_task_id_fkey';
+            columns: ['task_id'];
+            isOneToOne: false;
+            referencedRelation: 'tasks';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'time_entries_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       usage_counters: {
         Row: {
           clients: number;
@@ -3369,6 +3492,17 @@ export type Database = {
       };
       job_queue_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       mark_proposal_viewed: { Args: { p_proposal: string }; Returns: undefined };
+      project_time_summary: {
+        Args: { p_project: string };
+        Returns: {
+          billable_minutes: number;
+          cost_minor: number;
+          estimate_minutes: number;
+          logged_minutes: number;
+          task_id: string;
+          task_title: string;
+        }[];
+      };
       publish_form_version: { Args: { p_fields: Json; p_form: string }; Returns: number };
       remove_member: {
         Args: { p_reassign_to?: string; p_user: string; p_workspace: string };
@@ -3399,6 +3533,8 @@ export type Database = {
         Returns: string;
       };
       signing_consent_text: { Args: { p_contract: string }; Returns: string };
+      start_timer: { Args: { p_task: string }; Returns: string };
+      stop_timer: { Args: Record<PropertyKey, never>; Returns: string };
       transfer_ownership: {
         Args: { p_new_owner: string; p_workspace: string };
         Returns: undefined;

@@ -872,6 +872,34 @@ numbers match seed data fixtures.
 **Exit gate:** section 13 passes on a Vercel preview deployment against a
 fresh Supabase project.
 
+### PHASE 8 — Time and profit tracking (added after Phase 7, from §12)
+
+**Data**
+- `time_entries`: workspace, client, project, optional task (client and project
+  derived from the task by trigger), user, `entry_date`, `started_at`/`ended_at`
+  (running timer when `ended_at` is null), `minutes` (1–1440), note, billable.
+  One running timer per user (partial unique index).
+- `projects.hourly_rate_minor` (billable rate, project currency).
+- `member_rates`: internal cost rate per member; owner/admin only.
+- RLS: team members with access to the client read its entries; people
+  create, edit and delete only their own; owner/admin edit any. Portal: none.
+- RPCs: `start_timer(task)` stops any running timer first; `stop_timer()`;
+  `project_time_summary(project)` returns logged vs estimate per task, billable
+  value, and cost/margin only for owner/admin.
+
+**UI**
+- Task page: Start/Stop timer, "Log time" (date, duration like `1h 30m`, note,
+  billable), the task's entries with edit/delete.
+- Running timer indicator in the top bar with Stop.
+- Timesheet (`/time`): my week by day with totals, prev/next week; owner/admin
+  can pick a member. CSV download of the week.
+- Project → Time view: estimate vs logged per task, budget burn, billable value;
+  cost and margin for owner/admin.
+- Settings → Rates (owner/admin): cost rate per member.
+
+**Tests:** pgTAP isolation for both tables, unit tests for duration parsing and
+money maths, E2E timer → timesheet → project summary, axe on the new pages.
+
 ---
 
 ## 12. LATER PHASES (design for them, do not build)

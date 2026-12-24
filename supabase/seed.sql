@@ -396,3 +396,15 @@ insert into public.jobs_runs (job, status, started_at, finished_at, processed) v
   ('invoices-overdue', 'succeeded', now() - interval '1 hour', now() - interval '1 hour' + interval '2 seconds', 1);
 
 insert into public.rate_limit_hits (key, hit_at) values ('sign-in:ip:192.0.2.99', now() - interval '10 seconds');
+
+-- Phase 8: rates and some logged time (fictional).
+update public.projects set hourly_rate_minor = 12000 where id in ('55555555-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000002');
+insert into public.member_rates (workspace_id, user_id, cost_rate_minor, currency) values
+  ('22222222-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000003', 4000, 'USD'),
+  ('22222222-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000004', 3500, 'USD');
+insert into public.time_entries (project_id, task_id, user_id, entry_date, minutes, note, billable) values
+  ('55555555-0000-4000-8000-000000000001', '66666666-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000003', current_date - 2, 90, 'Keyword clustering', true),
+  ('55555555-0000-4000-8000-000000000001', '66666666-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000003', current_date - 1, 120, 'Drafts', true),
+  ('55555555-0000-4000-8000-000000000001', null, '11111111-0000-4000-8000-000000000001', current_date - 1, 30, 'Account call', false),
+  ('55555555-0000-4000-8000-000000000003', '66666666-0000-4000-8000-000000000006', '11111111-0000-4000-8000-000000000004', current_date, 60, 'Redirect map', true),
+  ('55555555-0000-4000-8000-000000000021', '66666666-0000-4000-8000-000000000021', '11111111-0000-4000-8000-000000000022', current_date, 45, 'Photo shoot prep', true);
