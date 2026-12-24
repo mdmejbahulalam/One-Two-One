@@ -534,3 +534,69 @@ template fixture, pagination scope, keyboard coverage, Sentry payload).
 Phase 7 is the last build phase in the master prompt. Remaining work is operational: create the
 Vercel project and a fresh Supabase project for the preview exit gate, apply `0023`/`0024` to
 the hosted project, and work through `docs/LATER.md`.
+
+## Phase 8 — Time and profit tracking — 2026-12-24
+
+Added after Phase 7 at the owner's request, from §12 "Later phases"; the scope is written into
+`docs/MASTER-PROMPT.md` as Phase 8.
+
+### Commands run
+
+- `pnpm test:rls:local` — 1,509 pgTAP assertions in 14 files pass (new:
+  `130_time_tracking_test.sql`, 36). `pnpm db:check-rls` OK; `pnpm db:types:local`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (221 unit tests; new: duration
+  parsing, formatting, money and week maths), `pnpm build` (new routes `/time`, `/time/export`,
+  `/settings/rates`).
+- CI on `8e69676`: green — unit, pgTAP, integration, Lighthouse and all 36 Playwright tests pass
+  with no retries (3 new time-tracking tests; axe now also covers the timesheet, project time
+  view and rates page). The run before failed once on a test bug (a second sign-in in the same
+  session), fixed in the spec.
+
+### What works
+
+- **Task page → Time**: Start/Stop timer, "Log time" (date, `1h 30m` / `45m` / `1:30`, note,
+  billable), the task's entries with edit and delete, total vs estimate. Tasks get an Estimate
+  field.
+- **Running timer** in the top bar on every workspace page, with Stop. Starting a timer
+  elsewhere stops the first; a stopped timer logs at least one minute.
+- **Timesheet** (sidebar → Timesheet): the week Monday–Sunday with hours per day, entries by
+  day, week and billable totals, previous/next week, a member picker for owners and admins,
+  and a CSV download of the week.
+- **Project → Time**: logged vs estimate per task with remaining or overrun, billable value at
+  the project's hourly rate, budget used, and for owners/admins cost and margin from member
+  rates. Owners/admins set the project's hourly rate there.
+- **Settings → Rates** (owner/admin): internal cost per hour for each member.
+
+### What is missing / deferred
+
+- Turning billable time into invoice lines, locking invoiced entries, timesheet approval,
+  reminders and currency conversion between project and cost-rate currencies
+  (`docs/LATER.md`).
+- Migration `0025` is not applied to the hosted Supabase project (nor are `0023`/`0024`).
+
+### Assumptions
+
+See the `[P8]` lines in `docs/ASSUMPTIONS.md` (who sees and edits time, one timer per person,
+local dates and Monday weeks, the money formulas, estimates up to 999 hours).
+
+### Security notes
+
+- `time_entries`: team members read time on clients they can access; people write only their
+  own entries; owners/admins edit any. A trigger derives client and project from the task, so an
+  entry can never point at a client the author cannot see, and the author never changes.
+  Portal users have no access.
+- `member_rates`: owner/admin only. `project_time_summary` (security definer) re-checks
+  membership and client access and returns cost only to owners/admins, so members never see
+  rates even indirectly.
+- Timer RPCs run with the caller's rights (RLS applies). The CSV route uses the same scope as
+  the page: members can only export their own week.
+- No service-role use and no new dependencies.
+
+### Known issues
+
+None found.
+
+### Next phase
+
+Time to invoice (billable time → invoice lines) is the natural follow-up; other §12 items
+(warnings, reports, integrations) remain.
