@@ -4,6 +4,7 @@ import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { getInvoice } from '@/features/invoices/queries';
+import { invoiceTimeMinutes, listUnbilledByClient } from '@/features/time/queries';
 import { requireWorkspace } from '@/lib/auth/session';
 import { formatDueDate, todayInTimeZone } from '@/lib/dates';
 import {
@@ -14,7 +15,9 @@ import {
 } from '@/lib/invoices/rules';
 import { formatMoney, fromMinorUnits } from '@/lib/money';
 import { createClient } from '@/lib/supabase/server';
+import { formatMinutes } from '@/lib/time/duration';
 import { PAYMENT_METHOD_LABELS } from '@/lib/validation/invoices';
+import { billTimeAction, releaseTimeAction } from '../../time/actions';
 import {
   deleteDraftAction,
   recordPaymentAction,
@@ -23,6 +26,7 @@ import {
   voidInvoiceAction,
 } from '../actions';
 import { InvoiceControls, RecordPaymentDialog } from './invoice-controls';
+import { BillTimeDialog, InvoiceTime } from './bill-time';
 import { InvoiceEditor } from './invoice-editor';
 
 export const metadata: Metadata = { title: 'Invoice' };
@@ -37,6 +41,11 @@ export default async function InvoicePage({ params }: PageProps<'/app/[ws]/invoi
   const money = (v: number) => formatMoney(v, invoice.currency);
   const due = invoice.totalMinor - invoice.paidMinor;
   const unpaid = ['sent', 'partial', 'overdue'].includes(invoice.status);
+  const isDraft = invoice.status === 'draft';
+  const [billedMinutes, unbilled] = await Promise.all([
+    invoiceTimeMinutes(ctx.workspace.id, invoice.id),
+    isDraft ? listUnbilledByClient(ctx.workspace.id, invoice.clientId) : Promise.resolve([]),
+  ]);
 
   const supabase = await createClient();
   const { data: ws_ } = await supabase
@@ -91,6 +100,14 @@ export default async function InvoicePage({ params }: PageProps<'/app/[ws]/invoi
               {invoice.status === 'draft' ? 'Preview PDF' : 'Download PDF'}
             </a>
           </Button>
+          {isDraft ? (
+            <BillTimeDialog
+              projects={unbilled}
+              currency={invoice.currency}
+              today={today}
+              bill={billTimeAction.bind(null, slug, invoice.id)}
+            />
+          ) : null}
           <InvoiceControls
             status={invoice.status}
             number={invoice.number}
@@ -103,8 +120,17 @@ export default async function InvoicePage({ params }: PageProps<'/app/[ws]/invoi
         </div>
       </header>
 
+      {billedMinutes > 0 ? (
+        <InvoiceTime
+          label={`${formatMinutes(billedMinutes)} of tracked time is billed on this invoice.`}
+          {...(isDraft ? { release: releaseTimeAction.bind(null, slug, invoice.id) } : {})}
+        />
+      ) : null}
+
       {invoice.status === 'draft' ? (
         <InvoiceEditor
+          // Remount when lines change on the server (Add time), so the editor never saves stale lines.
+          key={invoice.items.map((i) => i.id).join(',')}
           currency={invoice.currency}
           save={saveInvoiceAction.bind(null, slug, invoice.id)}
           initial={{

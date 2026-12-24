@@ -79,6 +79,7 @@ export default async function TaskPage({
           billable: e.billable,
           who: name(e.userId),
           canEdit: isAdmin || e.userId === ctx.user.id,
+          invoiced: e.invoiced,
         }))}
         startTimer={startTimerAction.bind(null, slug, t.id)}
         stopTimer={stopTimerAction.bind(null, slug)}

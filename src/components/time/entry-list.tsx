@@ -21,6 +21,8 @@ export interface EntryItem {
   /** What it was logged on (shown on the timesheet). */
   what?: { label: string; href: string };
   canEdit: boolean;
+  /** Billed on an invoice: shown as locked. */
+  invoiced?: boolean;
 }
 
 function EntryRow({
@@ -53,7 +55,15 @@ function EntryRow({
           {entry.billable ? '' : ' · not billable'}
         </span>
       </span>
-      {entry.canEdit ? (
+      {entry.invoiced ? (
+        <span
+          className="rounded-sm border border-border-subtle px-1.5 py-0.5 text-sm text-fg-secondary"
+          title="Billed on an invoice. Void the invoice or release the time to change it."
+        >
+          Invoiced
+        </span>
+      ) : null}
+      {entry.canEdit && !entry.invoiced ? (
         <span className="flex gap-1">
           <Button
             size="sm"

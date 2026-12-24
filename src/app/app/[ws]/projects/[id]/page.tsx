@@ -145,6 +145,7 @@ export default async function ProjectPage({
         <BoardView tasks={tasks} members={memberOptions} move={moveTaskAction.bind(null, slug)} />
       ) : view === 'time' ? (
         <ProjectTime
+          workspaceId={ctx.workspace.id}
           slug={slug}
           projectId={p.id}
           currency={p.currency}

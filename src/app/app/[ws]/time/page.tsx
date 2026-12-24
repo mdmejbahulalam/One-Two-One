@@ -150,6 +150,7 @@ export default async function TimesheetPage({ params, searchParams }: PageProps<
                       : `/app/${slug}/projects/${e.projectId}?view=time`,
                   },
                   canEdit: isAdmin || e.userId === ctx.user.id,
+                  invoiced: e.invoiced,
                 }))}
                 update={updateEntryAction.bind(null, slug)}
                 remove={deleteEntryAction.bind(null, slug)}

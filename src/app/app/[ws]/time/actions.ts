@@ -240,3 +240,50 @@ export async function saveProjectRateAction(
   if (result.ok) refresh(slug);
   return result;
 }
+
+const billSchema = z.object({
+  project_id: z.uuid(),
+  through: z.string().refine(isIsoDate, 'Pick a date.'),
+  per_task: z.boolean(),
+});
+
+/** Owner/admin: add a project's unbilled time to a draft invoice as lines. */
+export async function billTimeAction(
+  slug: string,
+  invoiceId: string,
+  input: unknown,
+): Promise<ActionResult<number>> {
+  const result = await runAction(async () => {
+    const ctx = await requireWorkspace(slug);
+    requireRole(ctx, ADMIN_ROLES);
+    const data = parseInput(billSchema, input as Record<string, unknown>);
+    const supabase = await createClient();
+    const { data: lines, error } = await supabase.rpc('bill_time', {
+      p_invoice: uuid.parse(invoiceId),
+      p_project: data.project_id,
+      p_through: data.through,
+      p_per_task: data.per_task,
+    });
+    if (error) throw error;
+    return lines;
+  });
+  if (result.ok) refresh(slug);
+  return result;
+}
+
+/** Owner/admin: unlink a draft invoice's tracked time (its lines stay editable). */
+export async function releaseTimeAction(
+  slug: string,
+  invoiceId: string,
+): Promise<ActionResult<null>> {
+  const result = await runAction(async () => {
+    const ctx = await requireWorkspace(slug);
+    requireRole(ctx, ADMIN_ROLES);
+    const supabase = await createClient();
+    const { error } = await supabase.rpc('release_time', { p_invoice: uuid.parse(invoiceId) });
+    if (error) throw error;
+    return null;
+  });
+  if (result.ok) refresh(slug);
+  return result;
+}

@@ -2,7 +2,7 @@ import { Timer } from 'lucide-react';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { StatTile } from '@/components/ui/stat-tile';
 import { EmptyState } from '@/components/ui/states';
-import { projectTimeSummary } from '@/features/time/queries';
+import { projectBilling, projectTimeSummary } from '@/features/time/queries';
 import { fromMinorUnits, formatMoney } from '@/lib/money';
 import { formatMinutes, valueOf } from '@/lib/time/duration';
 import { saveProjectRateAction } from '../../time/actions';
@@ -10,6 +10,7 @@ import { RateForm } from '@/components/time/rate-form';
 
 /** Project → Time: estimate vs logged per task, budget burn, billable value; cost for admins. */
 export async function ProjectTime({
+  workspaceId,
   slug,
   projectId,
   currency,
@@ -17,6 +18,7 @@ export async function ProjectTime({
   hourlyRateMinor,
   isAdmin,
 }: {
+  workspaceId: string;
   slug: string;
   projectId: string;
   currency: string;
@@ -24,7 +26,14 @@ export async function ProjectTime({
   hourlyRateMinor: number | null;
   isAdmin: boolean;
 }) {
-  const rows = await projectTimeSummary(projectId);
+  const [rows, billing] = await Promise.all([
+    projectTimeSummary(projectId),
+    projectBilling(workspaceId, projectId),
+  ]);
+  const money = (minutes: number) =>
+    hourlyRateMinor === null
+      ? ''
+      : ` · ${formatMoney(valueOf(minutes, hourlyRateMinor), currency)}`;
   const logged = rows.reduce((s, r) => s + r.loggedMinutes, 0);
   const billable = rows.reduce((s, r) => s + r.billableMinutes, 0);
   const estimate = rows.reduce((s, r) => s + (r.estimateMinutes ?? 0), 0);
@@ -73,6 +82,12 @@ export async function ProjectTime({
         ) : null}
       </div>
       {burn !== null ? <ProgressBar value={burn} label="Budget used" /> : null}
+      <p className="text-base text-fg-secondary" data-testid="project-billing">
+        Billed {formatMinutes(billing.billed)}
+        {money(billing.billed)} · Not yet billed {formatMinutes(billing.unbilled)}
+        {money(billing.unbilled)}
+        {isAdmin && billing.unbilled > 0 ? ' — add it from a draft invoice for this client.' : ''}
+      </p>
 
       {isAdmin ? (
         <RateForm

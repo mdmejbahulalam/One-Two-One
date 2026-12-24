@@ -15,10 +15,12 @@ export interface TimeEntry {
   minutes: number | null;
   note: string | null;
   billable: boolean;
+  /** Billed on an invoice: locked until the invoice is voided or the time released. */
+  invoiced: boolean;
 }
 
 const SELECT =
-  'id, user_id, project_id, task_id, entry_date, started_at, minutes, note, billable, projects(name), clients(name), tasks(title)';
+  'id, user_id, project_id, task_id, entry_date, started_at, minutes, note, billable, invoice_id, projects(name), clients(name), tasks(title)';
 
 interface Row {
   id: string;
@@ -30,6 +32,7 @@ interface Row {
   minutes: number | null;
   note: string | null;
   billable: boolean;
+  invoice_id: string | null;
   projects: { name: string } | null;
   clients: { name: string } | null;
   tasks: { title: string } | null;
@@ -49,6 +52,7 @@ function toEntry(r: Row): TimeEntry {
     minutes: r.minutes,
     note: r.note,
     billable: r.billable,
+    invoiced: r.invoice_id !== null,
   };
 }
 
@@ -159,4 +163,86 @@ export async function listMemberRates(workspaceId: string): Promise<MemberRate[]
     costRateMinor: r.cost_rate_minor,
     currency: r.currency,
   }));
+}
+
+export interface UnbilledProject {
+  projectId: string;
+  name: string;
+  minutes: number;
+  rateMinor: number | null;
+  currency: string;
+  firstDate: string;
+  lastDate: string;
+}
+
+/** A client's unbilled billable time, grouped by project (owner/admin pages). */
+export async function listUnbilledByClient(
+  workspaceId: string,
+  clientId: string,
+): Promise<UnbilledProject[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('time_entries')
+    .select(
+      'project_id, minutes, entry_date, projects!inner(name, hourly_rate_minor, currency, deleted_at)',
+    )
+    .eq('workspace_id', workspaceId)
+    .eq('client_id', clientId)
+    .is('invoice_id', null)
+    .eq('billable', true)
+    .not('minutes', 'is', null)
+    .is('projects.deleted_at', null)
+    .limit(5000);
+  const byProject = new Map<string, UnbilledProject>();
+  for (const r of data ?? []) {
+    const p = byProject.get(r.project_id) ?? {
+      projectId: r.project_id,
+      name: r.projects.name,
+      minutes: 0,
+      rateMinor: r.projects.hourly_rate_minor,
+      currency: r.projects.currency,
+      firstDate: r.entry_date,
+      lastDate: r.entry_date,
+    };
+    p.minutes += r.minutes;
+    if (r.entry_date < p.firstDate) p.firstDate = r.entry_date;
+    if (r.entry_date > p.lastDate) p.lastDate = r.entry_date;
+    byProject.set(r.project_id, p);
+  }
+  return [...byProject.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Minutes of tracked time billed on an invoice. */
+export async function invoiceTimeMinutes(workspaceId: string, invoiceId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('time_entries')
+    .select('minutes')
+    .eq('workspace_id', workspaceId)
+    .eq('invoice_id', invoiceId)
+    .limit(5000);
+  return (data ?? []).reduce((s, r) => s + (r.minutes ?? 0), 0);
+}
+
+/** Billable minutes on a project split into billed and not yet billed. */
+export async function projectBilling(
+  workspaceId: string,
+  projectId: string,
+): Promise<{ billed: number; unbilled: number }> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('time_entries')
+    .select('minutes, invoice_id')
+    .eq('workspace_id', workspaceId)
+    .eq('project_id', projectId)
+    .eq('billable', true)
+    .not('minutes', 'is', null)
+    .limit(10000);
+  let billed = 0;
+  let unbilled = 0;
+  for (const r of data ?? []) {
+    if (r.invoice_id) billed += r.minutes;
+    else unbilled += r.minutes;
+  }
+  return { billed, unbilled };
 }

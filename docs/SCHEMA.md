@@ -348,3 +348,9 @@ index takes over on larger workspaces.
 - `member_rates`: one internal hourly cost per member per workspace (`cost_rate_minor`, currency).
 - `projects.hourly_rate_minor`: billable rate per hour in the project currency.
 - `start_timer(task)`, `stop_timer()`: invoker rights, so RLS applies. `project_time_summary(project)`: per-task estimate, logged and billable minutes; `cost_minor` only for owner/admin.
+
+## Time to invoice — `0026_phase9_time_to_invoice.sql`
+
+- `time_entries.invoice_id` (`on delete set null`) with partial index `time_entries_unbilled_idx` for unbilled billable time.
+- Trigger `time_entries_billing_lock`: billed entries cannot be edited, deleted or re-linked; linking happens only inside `bill_time`, unlinking inside `release_time`, on void (`invoices_release_time`) or when the invoice row is deleted.
+- `bill_time(invoice, project, through, per_task)` and `release_time(invoice)`: owner/admin, draft invoices only, audited (`invoice.time_billed`, `invoice.time_released`).
