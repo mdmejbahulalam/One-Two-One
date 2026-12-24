@@ -60,7 +60,7 @@ export function RenewalForm({
       <Button
         size="sm"
         variant="secondary"
-        aria-label={`Record renewal: ${clientName}`}
+        aria-label={`Record outcome: ${clientName}`}
         onClick={() => {
           setOpen(true);
         }}

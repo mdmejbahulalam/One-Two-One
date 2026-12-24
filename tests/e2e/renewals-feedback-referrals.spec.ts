@@ -34,7 +34,7 @@ test.describe('renewals, feedback and referrals', () => {
     await owner.goto('/app/northwind/renewals');
     await expect(owner.getByRole('heading', { name: 'Renewals', level: 1 })).toBeVisible();
     await expectNoSeriousA11yIssues(owner);
-    await owner.getByRole('button', { name: 'Record renewal: Acme Bakery' }).click();
+    await owner.getByRole('button', { name: 'Record outcome: Acme Bakery' }).click();
     await owner.getByLabel('New monthly value (USD)').fill('3000');
     await owner.getByRole('button', { name: 'Save outcome' }).click();
     await expect(owner.getByText('Renewal recorded.')).toBeVisible();
