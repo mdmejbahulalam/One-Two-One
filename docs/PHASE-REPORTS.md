@@ -600,3 +600,53 @@ None found.
 
 Time to invoice (billable time → invoice lines) is the natural follow-up; other §12 items
 (warnings, reports, integrations) remain.
+
+## Phase 9 — Time to invoice — 2026-12-24
+
+The follow-up named in the Phase 8 report; scope written into `docs/MASTER-PROMPT.md`.
+
+### Commands run
+
+- `pnpm test:rls:local` — 1,537 pgTAP assertions in 15 files pass (new:
+  `140_time_to_invoice_test.sql`, 28). `pnpm db:check-rls` OK; `pnpm db:types:local`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (221), `pnpm build`.
+- CI on `29ed98d`: success (all steps, including Playwright with the new
+  `time-to-invoice.spec.ts`).
+
+### What works
+
+- **Draft invoice → Add time**: lists the client's projects with unbilled billable time and
+  its value at the project rate; pick a project, an "up to" date, and one line per task or one
+  line. Lines show the task, hours and date range and stay editable like any line.
+- **Billed time is locked**: entries show "Invoiced" and lose Edit/Delete for everyone, owners
+  included. The invoice shows how much tracked time it bills; drafts offer "Release time".
+- **Void or delete releases**: voiding a sent invoice or deleting a draft makes the time
+  unbilled again; sent invoices keep their time.
+- **Project → Time** shows billed vs not-yet-billed hours and value.
+
+### What is missing / deferred
+
+- Billing several projects at once, billing from the timesheet, per-member billable rates
+  (`docs/LATER.md`).
+- Migration `0026` is not applied to the hosted Supabase project yet.
+
+### Assumptions
+
+See the `[P9]` lines in `docs/ASSUMPTIONS.md` (link to the invoice rather than the line,
+2-decimal hours, what counts as billable, the lock).
+
+### Security notes
+
+- `invoice_id` on time entries is written only by `bill_time` / `release_time` (security
+  definer; owner/admin of the invoice's workspace, draft only, project of the same client and
+  currency) and by the void trigger; a lock trigger rejects every other change to billed time.
+  Both functions are audited. No new policies, no service role, no new dependencies.
+
+### Known issues
+
+None found.
+
+### Next phase
+
+Remaining §12 ideas: warnings (late payment, slow replies, scope creep), automated client
+reports, integrations.
