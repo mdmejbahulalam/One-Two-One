@@ -752,3 +752,61 @@ None found.
 
 Remaining §12 ideas: integrations (email, calendar, WhatsApp), AI meeting summaries,
 renewal/feedback/referral tools, white-labelling.
+
+## Phase 12 — Renewals, feedback and referrals — 2026-12-25
+
+The next remaining §12 idea; scope written into `docs/MASTER-PROMPT.md`, and §12 now lists
+only what is left (integrations, AI meeting summaries, white-labelling).
+
+### Commands run
+
+- `pnpm test:rls:local` — 1,782 pgTAP assertions in 18 files pass (new:
+  `170_renewals_feedback_referrals_test.sql`, 55). `pnpm db:check-rls` OK; `pnpm db:types:local`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (236), `pnpm build`.
+- CI on `186f2e7`: success, including the new `renewals-feedback-referrals.spec.ts` and axe on
+  the five new pages. The first run (`ec6afd3`) failed one accessibility rule: the "Record
+  outcome" buttons had a screen-reader name that did not contain their visible text. Fixed.
+- Also fixed an existing test that failed for a few hours each day: the invoice reminder test
+  compared the server's UTC date with the workspace's local date.
+
+### What works
+
+- **Renewals** (sidebar): clients renewing in the next 90 days or overdue. Owners/admins record
+  "Renewed" (next date, optional new monthly value) or "Did not renew" (the client is ended);
+  each decision is logged on the client's timeline and audited. The team is reminded 30 and 7
+  days before a renewal date.
+- **Feedback** (sidebar): Net Promoter Score for the last 12 months, ask a client a 0–10
+  question, see who has not answered yet and every answer. The client is notified (email by
+  default) and answers once in **Portal → Feedback**; the team is notified.
+- **Referrals** (sidebar): clients refer a business from **Portal → Refer** and follow its
+  status. Owners/admins are notified, set the status and convert it into a lead client in one
+  click.
+
+### What is missing / deferred
+
+- Renewal proposals, automatic feedback requests, trends, referral rewards, a public referral
+  link (`docs/LATER.md`).
+- Migration `0029` is not applied to the hosted Supabase project yet. The live site already
+  runs the new code, so the three new pages and the two new portal pages fail there until it is.
+
+### Assumptions
+
+See the `[P12]` lines in `docs/ASSUMPTIONS.md`.
+
+### Security notes
+
+- `client_renewals` has no write policies (only `record_renewal`, owner/admin, AAL-checked,
+  audited). Feedback answers and referral lead links can only be set through security-definer
+  functions that check the caller; a trigger limits direct referral edits to the status. Portal
+  users only ever see their own client's rows, and members only their assigned clients'.
+  Referral submissions are rate-limited. No new dependencies; the service role is used only by
+  the existing cron runner.
+
+### Known issues
+
+None found.
+
+### Next phase
+
+Remaining §12 ideas: integrations (email, calendar, WhatsApp), AI meeting summaries and
+follow-up drafts, white-labelling (custom domains).
