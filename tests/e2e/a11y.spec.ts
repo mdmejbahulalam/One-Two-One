@@ -41,6 +41,8 @@ const TEAM_PAGES = [
   '/app/northwind/settings/data',
   '/app/northwind/settings/billing',
   '/app/northwind/settings/rates',
+  '/app/northwind/settings/warnings',
+  '/app/northwind/warnings',
 ];
 
 const PORTAL_PAGES = [

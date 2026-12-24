@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { StatusBadge } from '@/components/ui/badge';
 import { Money } from '@/components/ui/money';
 import { StatTile } from '@/components/ui/stat-tile';
+import { WarningList } from '@/components/warnings/warning-list';
+import { listWarnings } from '@/features/warnings/queries';
 import { hasRole } from '@/lib/auth/roles';
 import { requireWorkspace } from '@/lib/auth/session';
 import { formatDueDate } from '@/lib/dates';
@@ -12,6 +14,7 @@ import { INVOICE_STATUS_LABELS } from '@/lib/invoices/rules';
 import { formatMoney } from '@/lib/money';
 import { createClient } from '@/lib/supabase/server';
 import { cn } from '@/lib/utils';
+import { snoozeWarningAction } from '../warnings/actions';
 
 export const metadata: Metadata = { title: 'Home' };
 
@@ -88,6 +91,7 @@ export default async function DashboardPage({
         .eq('workspace_id', wsId)
         .is('deleted_at', null),
     ]);
+  const warnings = await listWarnings(wsId);
   const t = (tiles.data ?? {}) as unknown as Tiles;
   const currency = ctx.workspace.currency;
   const fresh = (clientCount ?? 0) === 0;
@@ -201,6 +205,24 @@ export default async function DashboardPage({
           </li>
         ))}
       </ul>
+
+      {warnings.length ? (
+        <section aria-labelledby="warnings-heading" className="glass flex flex-col gap-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="warnings-heading" className="text-md font-semibold">
+              Warnings ({warnings.length})
+            </h2>
+            <Link href={`${base}/warnings`} className="text-sm">
+              See all warnings
+            </Link>
+          </div>
+          <WarningList
+            warnings={warnings.slice(0, 5)}
+            base={base}
+            snooze={snoozeWarningAction.bind(null, ctx.workspace.slug)}
+          />
+        </section>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel

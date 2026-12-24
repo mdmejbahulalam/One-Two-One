@@ -19,6 +19,7 @@ import {
   Search,
   Settings,
   Timer,
+  TriangleAlert,
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -49,6 +50,7 @@ const ICONS: Record<NavIcon, typeof Home> = {
   invoices: Receipt,
   tasks: ListChecks,
   time: Timer,
+  warnings: TriangleAlert,
   onboarding: ClipboardList,
   settings: Settings,
 };

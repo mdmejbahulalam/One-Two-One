@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { WarningList } from '@/components/warnings/warning-list';
+import { listWarnings } from '@/features/warnings/queries';
 import { getClientHub, getProgressData } from '@/features/clients/hub';
 import { listMembers } from '@/features/workspace/members';
 import { hasRole } from '@/lib/auth/roles';
@@ -14,6 +16,7 @@ import {
   updateClientAction,
 } from '../actions';
 import { ClientForm } from '../client-form';
+import { snoozeWarningAction } from '../../warnings/actions';
 import { AssigneesEditor, TagsEditor, TrashClientButton } from './overview-controls';
 
 export const metadata: Metadata = { title: 'Client overview' };
@@ -22,9 +25,10 @@ export default async function ClientOverviewPage({ params }: PageProps<'/app/[ws
   const { ws, id } = await params;
   const ctx = await requireWorkspace(ws);
   const client = await getClientHub(ctx.workspace.id, id);
-  const [members, progressData] = await Promise.all([
+  const [members, progressData, warnings] = await Promise.all([
     listMembers(ctx.workspace.id),
     getProgressData(client.id),
+    listWarnings(ctx.workspace.id, client.id),
   ]);
   const progress = onboardingProgress(progressData);
   const isAdmin = hasRole(ctx.role, ['owner', 'admin']);
@@ -53,6 +57,19 @@ export default async function ClientOverviewPage({ params }: PageProps<'/app/[ws
         />
       </section>
       <aside className="flex flex-col gap-6">
+        {warnings.length ? (
+          <section aria-labelledby="client-warnings-heading" className="flex flex-col gap-2">
+            <h2 id="client-warnings-heading" className="text-lg font-semibold">
+              Warnings
+            </h2>
+            <WarningList
+              warnings={warnings}
+              base={`/app/${slug}`}
+              showClient={false}
+              snooze={snoozeWarningAction.bind(null, slug)}
+            />
+          </section>
+        ) : null}
         <section aria-labelledby="progress-heading" className="flex flex-col gap-2">
           <h2 id="progress-heading" className="text-lg font-semibold">
             Onboarding

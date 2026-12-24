@@ -12,6 +12,7 @@ describe('navItems', () => {
       'Invoices',
       'My tasks',
       'Timesheet',
+      'Warnings',
       'Onboarding',
       'Settings',
     ];
@@ -25,6 +26,7 @@ describe('navItems', () => {
       'Approvals',
       'My tasks',
       'Timesheet',
+      'Warnings',
     ]);
   });
 
@@ -38,6 +40,7 @@ describe('navItems', () => {
       '/app/acme/invoices',
       '/app/acme/tasks',
       '/app/acme/time',
+      '/app/acme/warnings',
       '/app/acme/onboarding/forms',
       '/app/acme/settings/general',
     ]);

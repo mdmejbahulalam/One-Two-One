@@ -354,3 +354,9 @@ index takes over on larger workspaces.
 - `time_entries.invoice_id` (`on delete set null`) with partial index `time_entries_unbilled_idx` for unbilled billable time.
 - Trigger `time_entries_billing_lock`: billed entries cannot be edited, deleted or re-linked; linking happens only inside `bill_time`, unlinking inside `release_time`, on void (`invoices_release_time`) or when the invoice row is deleted.
 - `bill_time(invoice, project, through, per_task)` and `release_time(invoice)`: owner/admin, draft invoices only, audited (`invoice.time_billed`, `invoice.time_released`).
+
+## Warnings — `0027_phase10_warnings.sql`
+
+- `warning_settings`: one row per workspace with thresholds (null = off; no row = defaults 7 / 5 / 2 / 3 / 90%). Members read, owners/admins write.
+- `warning_dismissals`: one snoozed warning (`kind`, `subject_id`) until a time, shared by the team.
+- `client_warnings(ws, client?)`: security invoker; returns kind, severity, client, subject, title, detail, link and since for the caller's visible rows. Team members only.

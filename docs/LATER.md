@@ -6,7 +6,7 @@ Seams are designed in; no code is built for these yet. TODOs live only in this f
 - **Email / calendar / WhatsApp integrations** — adapter folders under `src/lib/adapters/*`; `activity_source` enum already includes `email`, `calendar`, `whatsapp`.
 - **Time billing extras** — bill several projects at once; bill from the timesheet; per-member billable rates.
 - **Time tracking extras** — currency conversion when a project's currency differs from the workspace's cost-rate currency; timesheet approval; reminders for empty days.
-- **Warnings** (late payment, slow replies, scope creep) — computed from `activities`, `change_request_events` and `payments` timestamps.
+- **Warning extras** — notify or email a digest when a warning appears; un-snooze from the UI; per-client thresholds; warnings from email/calendar integrations.
 - **AI meeting summaries / follow-up drafts** — `activity_kind` includes `meeting`.
 - **Renewal, feedback, referral tools; white-labelling** — `workspaces.custom_domain` column reserved (nullable, unused).
 - **Orphaned storage objects** — if a `files` row cannot be written after an upload (for example the plan's storage limit), the object may stay in the bucket; a cleanup job compares bucket paths with `files.storage_path`.

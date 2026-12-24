@@ -1111,3 +1111,9 @@ Portal users have no policy on either table. Tested in `supabase/tests/rls/130_t
 ## Time to invoice (Phase 9)
 
 No new policies: `time_entries.invoice_id` is written only by the security-definer billing functions, which check owner/admin on the invoice's workspace, the draft status and that the project belongs to the invoice's client. The billing lock trigger stops anyone else changing billed time. Tested in `supabase/tests/rls/140_time_to_invoice_test.sql`.
+
+## Warnings (Phase 10)
+
+- `warning_settings`: select for members of the workspace; all writes owner/admin.
+- `warning_dismissals`: select/insert/update/delete for anyone who can access the client; inserts must use the client's workspace and the caller as `dismissed_by`.
+- `client_warnings` runs as the caller, so invoice warnings only reach owners/admins and members only see assigned clients; it returns nothing to portal users even though they can read some of the same rows. Tested in `supabase/tests/rls/150_warnings_test.sql`.
