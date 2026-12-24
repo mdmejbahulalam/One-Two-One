@@ -48,7 +48,7 @@ export default async function ClientReportsPage({
           <NewReportForm
             defaultMonth={previousMonth(todayInTimeZone(ctx.workspace.timezone))}
             generate={generateReportAction.bind(null, slug, client.id)}
-            hrefFor={(rid) => `${base}/${rid}`}
+            baseHref={base}
           />
         </div>
       ) : null}

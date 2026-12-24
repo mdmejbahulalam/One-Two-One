@@ -17,11 +17,12 @@ type Result<T = null> = Promise<ActionResult<T>>;
 export function NewReportForm({
   defaultMonth,
   generate,
-  hrefFor,
+  baseHref,
 }: {
   defaultMonth: string;
   generate: (input: unknown) => Result<string>;
-  hrefFor: (id: string) => string;
+  /** Reports list URL; the new report opens at `${baseHref}/${id}`. */
+  baseHref: string;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<'month' | 'custom'>('month');
@@ -40,7 +41,7 @@ export function NewReportForm({
           setErrors(r.ok ? {} : (r.error.fieldErrors ?? {}));
           if (r.ok) {
             toast.success('Report ready to review.');
-            router.push(hrefFor(r.data));
+            router.push(`${baseHref}/${r.data}`);
           } else if (!r.error.fieldErrors) toast.error(r.error.message);
         });
       }}
