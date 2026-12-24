@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { expectNoSeriousA11yIssues, hasSupabase, signIn } from './helpers';
+import { admin, expectNoSeriousA11yIssues, hasSupabase, signIn } from './helpers';
+
+const NORTHWIND = '22222222-0000-4000-8000-000000000001';
+const OVERDUE_INVOICE = 'aaaaaaaa-0000-4000-8000-000000000005';
 
 /*
  * Phase 10: the owner sees a late-payment warning (seed invoice 31 days overdue), snoozes it
@@ -8,6 +11,13 @@ import { expectNoSeriousA11yIssues, hasSupabase, signIn } from './helpers';
 
 test.describe('warnings', () => {
   test.skip(!hasSupabase, 'needs the local Supabase stack');
+
+  // Each attempt starts from the seed: no snooze on the overdue invoice, default thresholds.
+  test.beforeEach(async () => {
+    const db = admin();
+    await db.from('warning_dismissals').delete().eq('subject_id', OVERDUE_INVOICE);
+    await db.from('warning_settings').delete().eq('workspace_id', NORTHWIND);
+  });
 
   test('owner sees, snoozes and tunes; member sees no money warnings', async ({ browser }) => {
     test.setTimeout(150_000);
@@ -48,7 +58,7 @@ test.describe('warnings', () => {
     await signIn(member, 'mia@northwind.test', '/app/northwind/warnings');
     await member.goto('/app/northwind/warnings');
     await expect(member.getByRole('heading', { name: 'Warnings', level: 1 })).toBeVisible();
-    await expect(member.getByText('Late payment')).toHaveCount(0);
+    await expect(member.getByTestId('warning').filter({ hasText: 'Late payment' })).toHaveCount(0);
     await expect(member.getByRole('link', { name: 'Change thresholds' })).toHaveCount(0);
   });
 });
