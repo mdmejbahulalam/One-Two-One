@@ -730,8 +730,7 @@ The next remaining §12 idea; scope written into `docs/MASTER-PROMPT.md`.
 
 - Auto-send, other schedules, charts, SEO tool data, PDF attached to the email, member-made
   reports without money (`docs/LATER.md`).
-- Migration `0028` is not applied to the hosted Supabase project yet. The live site already
-  runs the new code, so the Reports tab fails there until it is.
+- Migration `0028` is applied to the hosted Supabase project (2026-12-25); the security advisor shows only the expected notices.
 
 ### Assumptions
 
