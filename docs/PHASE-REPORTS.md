@@ -678,7 +678,7 @@ The first remaining §12 idea; scope written into `docs/MASTER-PROMPT.md`.
 
 - Notifications or an email digest when a warning appears, un-snooze in the UI, per-client
   thresholds (`docs/LATER.md`).
-- Migration `0027` is not applied to the hosted Supabase project yet.
+- Migration `0027` is applied to the hosted Supabase project (2026-12-24); the security advisor shows only the expected notices.
 
 ### Assumptions
 
