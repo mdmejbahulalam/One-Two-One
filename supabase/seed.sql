@@ -34,7 +34,9 @@ from (values
   ('11111111-0000-4000-8000-000000000013', 'portal@harborbikes.test', 'Hugo Lind'),
   ('11111111-0000-4000-8000-000000000021', 'owner@bluepeak.test', 'Bea Lindqvist'),
   ('11111111-0000-4000-8000-000000000022', 'sam@bluepeak.test', 'Sam Rivera'),
-  ('11111111-0000-4000-8000-000000000031', 'portal@quarrycoffee.test', 'Quinn Harper')
+  ('11111111-0000-4000-8000-000000000031', 'portal@quarrycoffee.test', 'Quinn Harper'),
+  -- Platform staff (Phase 13): runs the SaaS, belongs to no workspace.
+  ('11111111-0000-4000-8000-000000000091', 'staff@onetwoone.test', 'Pat Staff')
 ) as u (id, email, full_name);
 
 insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
@@ -408,3 +410,6 @@ insert into public.time_entries (project_id, task_id, user_id, entry_date, minut
   ('55555555-0000-4000-8000-000000000001', null, '11111111-0000-4000-8000-000000000001', current_date - 1, 30, 'Account call', false),
   ('55555555-0000-4000-8000-000000000003', '66666666-0000-4000-8000-000000000006', '11111111-0000-4000-8000-000000000004', current_date, 60, 'Redirect map', true),
   ('55555555-0000-4000-8000-000000000021', '66666666-0000-4000-8000-000000000021', '11111111-0000-4000-8000-000000000022', current_date, 45, 'Photo shoot prep', true);
+
+-- ------------------------------------------------------- platform admins ---
+insert into public.platform_admins (user_id) values ('11111111-0000-4000-8000-000000000091');

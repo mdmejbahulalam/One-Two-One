@@ -1015,6 +1015,42 @@ answer → referral submit and convert; axe on the new pages.
 
 ---
 
+### PHASE 13 — Platform admin console (added after Phase 12)
+
+Not from §12: a console for the people who run One Two One.
+
+**Data**
+- `platform_admins` (user id): added by SQL only, never through the app; no API access.
+- `platform_audit_logs`: append-only log of what platform admins did (including opening a
+  workspace's detail page); plain ids so it outlives deleted users and workspaces.
+- `workspaces.suspended_at` / `suspended_reason`. A suspended workspace is closed to its team
+  and its portal users: the RLS helpers (`is_member`, `has_role`, `can_access_client`,
+  `is_portal_user_for`, `is_portal_user_in_workspace`) also require the workspace not to be
+  suspended, so the lockout holds for direct API calls. `my_suspension(slug)` tells a member
+  or portal user why.
+- Console functions (security definer, no service role): every one calls `platform_guard()`
+  (platform admin, and always AAL2 — two-factor is mandatory for staff). Reads:
+  `platform_overview`, `platform_workspaces(search)`, `platform_workspace(id)`,
+  `platform_users(search)`, `platform_audit`. Writes, all logged: `platform_set_plan(ws, plan,
+  note)`, `platform_suspend(ws, reason)`, `platform_unsuspend(ws)`. Only metadata and counts
+  are returned, never client content.
+
+**UI** (`/admin`, outside any workspace; non-admins get a 404, admins without two-factor are
+sent to set it up)
+- Overview: workspaces, users, sign-ups, plans, last run of each job, email queue.
+- Workspaces: search; detail with plan, usage, members, recent actions; change plan;
+  suspend / lift suspension.
+- Users: search, sign-in, two-factor and memberships.
+- Log: what platform admins did.
+- Members and portal users of a suspended workspace see a plain "suspended" page.
+
+**Tests:** pgTAP for access (non-admin, admin without AAL2), no client content, logging,
+plan change, suspension lockout for team and portal (and that other workspaces are
+unaffected); E2E admin sets up two-factor, suspends and lifts a workspace while its owner sees
+the notice; axe on the console.
+
+---
+
 ## 12. LATER PHASES (design for them, do not build)
 
 Automated client reports, time and profit tracking, warnings, and renewal, feedback and

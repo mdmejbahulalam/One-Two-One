@@ -2493,6 +2493,56 @@ export type Database = {
         };
         Relationships: [];
       };
+      platform_admins: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      platform_audit_logs: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          id: string;
+          updated_at: string;
+          workspace_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          id?: string;
+          updated_at?: string;
+          workspace_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          id?: string;
+          updated_at?: string;
+          workspace_id?: string | null;
+        };
+        Relationships: [];
+      };
       portal_access: {
         Row: {
           client_id: string;
@@ -3647,6 +3697,8 @@ export type Database = {
           owner_id: string;
           require_mfa: boolean;
           slug: string;
+          suspended_at: string | null;
+          suspended_reason: string | null;
           timezone: string;
           updated_at: string;
         };
@@ -3666,6 +3718,8 @@ export type Database = {
           owner_id: string;
           require_mfa?: boolean;
           slug: string;
+          suspended_at?: string | null;
+          suspended_reason?: string | null;
           timezone?: string;
           updated_at?: string;
         };
@@ -3684,6 +3738,8 @@ export type Database = {
           owner_id?: string;
           require_mfa?: boolean;
           slug?: string;
+          suspended_at?: string | null;
+          suspended_reason?: string | null;
           timezone?: string;
           updated_at?: string;
         };
@@ -3882,6 +3938,66 @@ export type Database = {
       job_queue_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       job_renewal_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       mark_proposal_viewed: { Args: { p_proposal: string }; Returns: undefined };
+      my_suspension: {
+        Args: { p_slug: string };
+        Returns: {
+          name: string;
+          reason: string;
+        }[];
+      };
+      platform_access: { Args: Record<PropertyKey, never>; Returns: string };
+      platform_audit: {
+        Args: { p_limit?: number };
+        Returns: {
+          action: string;
+          actor: string;
+          at: string;
+          details: Json;
+          id: string;
+          workspace: string;
+          workspace_id: string;
+        }[];
+      };
+      platform_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      platform_set_plan: {
+        Args: { p_note?: string; p_plan: string; p_ws: string };
+        Returns: undefined;
+      };
+      platform_suspend: { Args: { p_reason: string; p_ws: string }; Returns: undefined };
+      platform_unsuspend: { Args: { p_ws: string }; Returns: undefined };
+      platform_users: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string };
+        Returns: {
+          created_at: string;
+          email: string;
+          full_name: string;
+          id: string;
+          last_sign_in_at: string;
+          mfa: boolean;
+          platform_admin: boolean;
+          portal_clients: number;
+          workspaces: number;
+        }[];
+      };
+      platform_workspace: { Args: { p_ws: string }; Returns: Json };
+      platform_workspaces: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string };
+        Returns: {
+          clients: number;
+          created_at: string;
+          deletion_requested_at: string;
+          id: string;
+          last_activity: string;
+          members: number;
+          name: string;
+          owner_email: string;
+          plan: string;
+          slug: string;
+          storage_bytes: number;
+          subscription_status: string;
+          suspended_at: string;
+        }[];
+      };
       project_time_summary: {
         Args: { p_project: string };
         Returns: {

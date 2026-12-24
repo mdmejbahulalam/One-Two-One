@@ -48,8 +48,9 @@ select is_empty(
 select set_eq(
   $$ select event_object_table::text from information_schema.triggers
      where trigger_schema = 'public' and action_statement like '%prevent_mutation%' and event_manipulation = 'UPDATE' $$,
-  $$ values ('audit_logs'), ('approvals'), ('signatures'), ('change_request_events'), ('payments') $$,
-  'append-only triggers exist on exactly the five append-only tables');
+  $$ values ('audit_logs'), ('approvals'), ('signatures'), ('change_request_events'), ('payments'),
+            ('platform_audit_logs') $$,
+  'append-only triggers exist on exactly the six append-only tables');
 
 select is_empty(
   $$ select e.enumlabel from pg_enum e join pg_type t on t.oid = e.enumtypid
