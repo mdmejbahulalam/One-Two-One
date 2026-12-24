@@ -6,6 +6,8 @@ import { publicEnv } from '@/lib/env';
 /** Paths that need a signed-in user. Everything else is public. */
 const PROTECTED = [
   /^\/app(\/|$)/,
+  /^\/admin(\/|$)/,
+  /^\/suspended(\/|$)/,
   /^\/onboarding(\/|$)/,
   /^\/mfa(\/|$)/,
   /^\/portal(\/|$)/,

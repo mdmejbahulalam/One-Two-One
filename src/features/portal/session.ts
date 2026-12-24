@@ -1,6 +1,6 @@
 import 'server-only';
 import type { User } from '@supabase/supabase-js';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -32,7 +32,12 @@ export const requirePortal = cache(async (slug: string): Promise<PortalContext> 
     .eq('slug', slug.toLowerCase())
     .is('deleted_at', null)
     .maybeSingle();
-  if (!ws) notFound();
+  if (!ws) {
+    // A suspended workspace is hidden by RLS; tell its own clients why.
+    const { data: suspended } = await supabase.rpc('my_suspension', { p_slug: slug.toLowerCase() });
+    if (suspended?.length) redirect(`/suspended/${slug.toLowerCase()}`);
+    notFound();
+  }
   const { data: access } = await supabase
     .from('portal_access')
     .select('client_id, contact_id, client:clients!inner(id, name, deleted_at)')

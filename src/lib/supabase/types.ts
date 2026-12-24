@@ -3939,10 +3939,11 @@ export type Database = {
       job_renewal_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       mark_proposal_viewed: { Args: { p_proposal: string }; Returns: undefined };
       my_suspension: {
-        Args: { p_slug: string };
+        Args: { p_slug?: string };
         Returns: {
           name: string;
           reason: string;
+          slug: string;
         }[];
       };
       platform_access: { Args: Record<PropertyKey, never>; Returns: string };

@@ -74,7 +74,12 @@ export const requireWorkspace = cache(async (slug: string): Promise<WorkspaceCon
     .eq('slug', slug.toLowerCase())
     .is('deleted_at', null)
     .maybeSingle();
-  if (!workspace) notFound();
+  if (!workspace) {
+    // A suspended workspace is hidden by RLS; tell its own members why.
+    const { data: suspended } = await supabase.rpc('my_suspension', { p_slug: slug.toLowerCase() });
+    if (suspended?.length) redirect(`/suspended/${slug.toLowerCase()}`);
+    notFound();
+  }
   const { data: membership } = await supabase
     .from('memberships')
     .select('role')

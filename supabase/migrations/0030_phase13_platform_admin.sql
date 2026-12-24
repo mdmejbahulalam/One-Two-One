@@ -123,17 +123,21 @@ as $$
   )
 $$;
 
-/* For the signed-in user only: the suspended workspace behind this slug, if they belong to it. */
-create or replace function public.my_suspension(p_slug text)
-returns table (name text, reason text)
+/*
+ * For the signed-in user only: suspended workspaces they belong to (team or portal), all of
+ * them or the one behind a slug. Outsiders learn nothing.
+ */
+create or replace function public.my_suspension(p_slug text default null)
+returns table (slug text, name text, reason text)
 language sql stable security definer set search_path = ''
 as $$
-  select w.name, w.suspended_reason
+  select w.slug::text, w.name, w.suspended_reason
   from public.workspaces w
-  where w.slug = p_slug and w.suspended_at is not null and w.deleted_at is null
+  where (p_slug is null or w.slug = p_slug) and w.suspended_at is not null and w.deleted_at is null
     and (exists (select 1 from public.memberships m where m.workspace_id = w.id and m.user_id = auth.uid())
          or exists (select 1 from public.portal_access pa where pa.workspace_id = w.id
                     and pa.user_id = auth.uid() and pa.revoked_at is null))
+  order by w.name
 $$;
 revoke all on function public.my_suspension(text) from public, anon;
 grant execute on function public.my_suspension(text) to authenticated;

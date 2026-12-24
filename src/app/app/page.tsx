@@ -14,5 +14,9 @@ export default async function AppIndex() {
     .order('created_at', { ascending: true })
     .limit(1);
   const first = data?.[0];
-  redirect(first ? `/app/${first.workspace.slug}/dashboard` : '/onboarding/workspace');
+  if (first) redirect(`/app/${first.workspace.slug}/dashboard`);
+  // Members of a suspended workspace are told so rather than sent to create a new one.
+  const { data: suspended } = await supabase.rpc('my_suspension', {});
+  const s = suspended?.[0];
+  redirect(s ? `/suspended/${s.slug}` : '/onboarding/workspace');
 }
