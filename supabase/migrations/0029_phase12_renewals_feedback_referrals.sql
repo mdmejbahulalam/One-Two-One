@@ -36,7 +36,8 @@ create policy client_renewals_select on public.client_renewals for select to aut
  * Owner/admin only (money); AAL2 when MFA is enrolled.
  */
 create or replace function public.record_renewal(
-  p_client uuid, p_outcome public.renewal_outcome, p_new_date date, p_new_value bigint, p_note text
+  p_client uuid, p_outcome public.renewal_outcome, p_new_date date default null,
+  p_new_value bigint default null, p_note text default ''
 )
 returns uuid
 language plpgsql security definer set search_path = ''

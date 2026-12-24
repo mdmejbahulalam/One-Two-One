@@ -3897,9 +3897,9 @@ export type Database = {
       record_renewal: {
         Args: {
           p_client: string;
-          p_new_date: string;
-          p_new_value: number;
-          p_note: string;
+          p_new_date?: string;
+          p_new_value?: number;
+          p_note?: string;
           p_outcome: Database['public']['Enums']['renewal_outcome'];
         };
         Returns: string;

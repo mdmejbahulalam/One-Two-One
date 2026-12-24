@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  CalendarClock,
+  Handshake,
+  Smile,
   FileText,
   CircleCheckBig,
   Receipt,
@@ -51,6 +54,9 @@ const ICONS: Record<NavIcon, typeof Home> = {
   tasks: ListChecks,
   time: Timer,
   warnings: TriangleAlert,
+  renewals: CalendarClock,
+  feedback: Smile,
+  referrals: Handshake,
   onboarding: ClipboardList,
   settings: Settings,
 };

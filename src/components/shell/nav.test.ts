@@ -13,6 +13,9 @@ describe('navItems', () => {
       'My tasks',
       'Timesheet',
       'Warnings',
+      'Renewals',
+      'Feedback',
+      'Referrals',
       'Onboarding',
       'Settings',
     ];
@@ -27,6 +30,9 @@ describe('navItems', () => {
       'My tasks',
       'Timesheet',
       'Warnings',
+      'Renewals',
+      'Feedback',
+      'Referrals',
     ]);
   });
 
@@ -41,6 +47,9 @@ describe('navItems', () => {
       '/app/acme/tasks',
       '/app/acme/time',
       '/app/acme/warnings',
+      '/app/acme/renewals',
+      '/app/acme/feedback',
+      '/app/acme/referrals',
       '/app/acme/onboarding/forms',
       '/app/acme/settings/general',
     ]);

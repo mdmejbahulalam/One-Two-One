@@ -24,6 +24,7 @@ export const JOB_NAMES = [
   'purge',
   'exports',
   'reports',
+  'renewals',
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 
@@ -146,6 +147,9 @@ export async function runJob(job: JobName): Promise<{ processed: number }> {
         break;
       case 'reports':
         processed = await rpcCount(admin.rpc('job_draft_monthly_reports'));
+        break;
+      case 'renewals':
+        processed = await rpcCount(admin.rpc('job_renewal_reminders'));
         break;
     }
     if (run) {

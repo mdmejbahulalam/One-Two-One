@@ -18,6 +18,9 @@ export const TEAM_NOTIFICATION_EVENTS = [
   { event: 'invoice.paid', label: 'An invoice is paid', admin: true },
   { event: 'invoice.overdue', label: 'An invoice becomes overdue', admin: true },
   { event: 'report.drafted', label: 'A monthly report draft is ready', admin: true },
+  { event: 'renewal.due', label: 'A client renewal is coming up' },
+  { event: 'feedback.received', label: 'A client answers a feedback request' },
+  { event: 'referral.received', label: 'A client refers a business', admin: true },
   { event: 'invitation.accepted', label: 'Someone accepts my invitation' },
 ] as const;
 

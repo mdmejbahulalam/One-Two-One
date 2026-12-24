@@ -10,6 +10,9 @@ export type NavIcon =
   | 'tasks'
   | 'time'
   | 'warnings'
+  | 'renewals'
+  | 'feedback'
+  | 'referrals'
   | 'onboarding'
   | 'settings';
 
@@ -34,6 +37,9 @@ export function navItems(slug: string, role: MemberRole): NavItem[] {
     { label: 'My tasks', href: `${base}/tasks`, icon: 'tasks' },
     { label: 'Timesheet', href: `${base}/time`, icon: 'time' },
     { label: 'Warnings', href: `${base}/warnings`, icon: 'warnings' },
+    { label: 'Renewals', href: `${base}/renewals`, icon: 'renewals' },
+    { label: 'Feedback', href: `${base}/feedback`, icon: 'feedback' },
+    { label: 'Referrals', href: `${base}/referrals`, icon: 'referrals' },
   ];
   if (hasRole(role, ['owner', 'admin'])) {
     items.splice(5, 0, { label: 'Invoices', href: `${base}/invoices`, icon: 'invoices' });
