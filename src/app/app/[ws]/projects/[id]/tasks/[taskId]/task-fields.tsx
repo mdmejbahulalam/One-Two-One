@@ -20,6 +20,7 @@ interface Values {
   assignee_id: string;
   due_date: string;
   visibility: string;
+  estimate_minutes: string;
 }
 
 export function TaskFields({
@@ -102,6 +103,15 @@ export function TaskFields({
             value={v.due_date}
             onChange={(e) => {
               set('due_date', e.target.value);
+            }}
+          />
+        </Field>
+        <Field label="Estimate" hint="For example 6h or 1h 30m." errors={errors?.estimate_minutes}>
+          <Input
+            value={v.estimate_minutes}
+            autoComplete="off"
+            onChange={(e) => {
+              set('estimate_minutes', e.target.value);
             }}
           />
         </Field>

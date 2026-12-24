@@ -99,6 +99,7 @@ export interface ProjectDetail {
   startDate: string | null;
   endDate: string | null;
   budgetMinor: number | null;
+  hourlyRateMinor: number | null;
   currency: string;
   proposalId: string | null;
   milestones: MilestoneRow[];
@@ -112,7 +113,7 @@ export const getProject = cache(async (workspaceId: string, id: string): Promise
   const { data: p } = await supabase
     .from('projects')
     .select(
-      `id, name, description, status, client_id, start_date, end_date, budget_minor, currency, proposal_id,
+      `id, name, description, status, client_id, start_date, end_date, budget_minor, hourly_rate_minor, currency, proposal_id,
        client:clients!inner(name, deleted_at),
        milestones(id, title, due_date, visibility, position),
        tasks(id, title, status, priority, assignee_id, due_date, milestone_id, position, visibility),
@@ -135,6 +136,7 @@ export const getProject = cache(async (workspaceId: string, id: string): Promise
     startDate: p.start_date,
     endDate: p.end_date,
     budgetMinor: p.budget_minor,
+    hourlyRateMinor: p.hourly_rate_minor,
     currency: p.currency,
     proposalId: p.proposal_id,
     milestones: p.milestones
@@ -193,6 +195,7 @@ export interface ChecklistItem {
 
 export interface TaskDetail extends TaskRow {
   description: string | null;
+  estimateMinutes: number | null;
   projectId: string;
   projectName: string;
   clientId: string;
@@ -225,7 +228,7 @@ export const getTask = cache(async (workspaceId: string, id: string): Promise<Ta
     .from('tasks')
     .select(
       `id, title, description, status, priority, assignee_id, due_date, milestone_id, position, visibility, checklist,
-       project_id, client_id, project:projects!inner(name, deleted_at),
+       estimate_minutes, project_id, client_id, project:projects!inner(name, deleted_at),
        task_comments(id, body, visibility, author_id, created_at)`,
     )
     .eq('id', id)
@@ -250,6 +253,7 @@ export const getTask = cache(async (workspaceId: string, id: string): Promise<Ta
     milestoneId: t.milestone_id,
     position: t.position,
     visibility: t.visibility,
+    estimateMinutes: t.estimate_minutes,
     projectId: t.project_id,
     projectName: t.project.name,
     clientId: t.client_id,

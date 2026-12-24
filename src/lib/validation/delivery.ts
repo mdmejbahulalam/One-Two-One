@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TASK_PRIORITIES, TASK_STATUSES } from '@/lib/projects/schedule';
+import { MAX_ESTIMATE_MINUTES, parseDuration } from '@/lib/time/duration';
 import { dateInputSchema, moneyInputSchema } from './clients';
 
 export const PROJECT_STATUSES = ['planned', 'active', 'on_hold', 'completed', 'cancelled'] as const;
@@ -80,6 +81,16 @@ export const taskPatchSchema = z
     due_date: dateInputSchema,
     visibility: z.enum(['internal', 'client']),
     milestone_id: optionalUuid,
+    /** "6h", "1h 30m" or empty to clear. */
+    estimate_minutes: z.string().transform((s, c) => {
+      if (!s.trim()) return null;
+      const m = parseDuration(s, MAX_ESTIMATE_MINUTES);
+      if (m === null) {
+        c.addIssue({ code: 'custom', message: 'Use a duration like 6h or 1h 30m (up to 999h).' });
+        return z.NEVER;
+      }
+      return m;
+    }),
   })
   .partial()
   .refine((p) => Object.keys(p).length > 0, { error: 'Nothing to change.' });

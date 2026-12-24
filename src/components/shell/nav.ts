@@ -8,6 +8,7 @@ export type NavIcon =
   | 'approvals'
   | 'invoices'
   | 'tasks'
+  | 'time'
   | 'onboarding'
   | 'settings';
 
@@ -30,6 +31,7 @@ export function navItems(slug: string, role: MemberRole): NavItem[] {
     { label: 'Projects', href: `${base}/projects`, icon: 'projects' },
     { label: 'Approvals', href: `${base}/approvals`, icon: 'approvals' },
     { label: 'My tasks', href: `${base}/tasks`, icon: 'tasks' },
+    { label: 'Timesheet', href: `${base}/time`, icon: 'time' },
   ];
   if (hasRole(role, ['owner', 'admin'])) {
     items.splice(5, 0, { label: 'Invoices', href: `${base}/invoices`, icon: 'invoices' });
@@ -47,6 +49,7 @@ export function settingsTabs(slug: string, role: MemberRole): { label: string; h
     { label: 'General', href: `${base}/general` },
     { label: 'Branding', href: `${base}/branding` },
     { label: 'Team', href: `${base}/team` },
+    { label: 'Rates', href: `${base}/rates` },
     { label: 'Security', href: `${base}/security` },
     notifications,
     { label: 'Audit log', href: `${base}/audit-log` },

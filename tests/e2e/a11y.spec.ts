@@ -19,6 +19,8 @@ const TEAM_PAGES = [
   `/app/northwind/clients/${ACME}/changes`,
   `/app/northwind/clients/${ACME}/activity`,
   '/app/northwind/tasks',
+  '/app/northwind/time',
+  '/app/northwind/projects/55555555-0000-4000-8000-000000000001?view=time',
   '/app/northwind/projects',
   '/app/northwind/proposals',
   '/app/northwind/projects/templates',
@@ -38,6 +40,7 @@ const TEAM_PAGES = [
   '/app/northwind/settings/audit-log',
   '/app/northwind/settings/data',
   '/app/northwind/settings/billing',
+  '/app/northwind/settings/rates',
 ];
 
 const PORTAL_PAGES = [

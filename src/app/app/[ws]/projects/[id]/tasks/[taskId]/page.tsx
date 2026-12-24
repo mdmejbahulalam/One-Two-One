@@ -3,9 +3,18 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RelativeTime } from '@/components/ui/relative-time';
 import { getTask } from '@/features/delivery/queries';
+import { getRunningTimer, listTaskEntries } from '@/features/time/queries';
 import { listMembers } from '@/features/workspace/members';
 import { requireWorkspace } from '@/lib/auth/session';
 import { formatBytes } from '@/lib/files/format';
+import { formatMinutes, todayIn } from '@/lib/time/duration';
+import {
+  deleteEntryAction,
+  logTimeAction,
+  startTimerAction,
+  stopTimerAction,
+  updateEntryAction,
+} from '../../../../time/actions';
 import {
   addCommentAction,
   deleteTaskAction,
@@ -17,6 +26,7 @@ import { Checklist } from './checklist';
 import { CommentForm } from './comment-form';
 import { TaskFields } from './task-fields';
 import { AttachmentUpload, DeleteTask } from './task-extras';
+import { TaskTime } from './task-time';
 
 export const metadata: Metadata = { title: 'Task' };
 
@@ -25,10 +35,13 @@ export default async function TaskPage({
 }: PageProps<'/app/[ws]/projects/[id]/tasks/[taskId]'>) {
   const { ws, id, taskId } = await params;
   const ctx = await requireWorkspace(ws);
-  const [t, members] = await Promise.all([
+  const [t, members, entries, running] = await Promise.all([
     getTask(ctx.workspace.id, taskId),
     listMembers(ctx.workspace.id),
+    listTaskEntries(ctx.workspace.id, taskId),
+    getRunningTimer(ctx.workspace.id, ctx.user.id),
   ]);
+  const isAdmin = ctx.role === 'owner' || ctx.role === 'admin';
   if (t.projectId !== id) notFound();
   const slug = ctx.workspace.slug;
   const name = (uid: string | null) => members.find((m) => m.id === uid)?.name ?? 'Client';
@@ -49,8 +62,29 @@ export default async function TaskPage({
           assignee_id: t.assigneeId ?? '',
           due_date: t.dueDate ?? '',
           visibility: t.visibility,
+          estimate_minutes: t.estimateMinutes === null ? '' : formatMinutes(t.estimateMinutes),
         }}
         save={updateTaskAction.bind(null, slug, t.id)}
+      />
+
+      <TaskTime
+        today={todayIn(ctx.workspace.timezone)}
+        estimateMinutes={t.estimateMinutes}
+        runningHere={running?.taskId === t.id ? running.startedAt : null}
+        entries={entries.map((e) => ({
+          id: e.id,
+          entryDate: e.entryDate,
+          minutes: e.minutes,
+          note: e.note,
+          billable: e.billable,
+          who: name(e.userId),
+          canEdit: isAdmin || e.userId === ctx.user.id,
+        }))}
+        startTimer={startTimerAction.bind(null, slug, t.id)}
+        stopTimer={stopTimerAction.bind(null, slug)}
+        logTime={logTimeAction.bind(null, slug, t.id)}
+        update={updateEntryAction.bind(null, slug)}
+        remove={deleteEntryAction.bind(null, slug)}
       />
 
       <Checklist initial={t.checklist} save={saveChecklistAction.bind(null, slug, t.id)} />

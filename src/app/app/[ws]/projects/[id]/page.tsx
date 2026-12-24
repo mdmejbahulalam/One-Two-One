@@ -23,6 +23,7 @@ import {
 import { BoardView } from './board-view';
 import { DeliverablesView } from './deliverables-view';
 import { ListView } from './list-view';
+import { ProjectTime } from './project-time';
 import { ProjectSettings } from './project-settings';
 
 export const metadata: Metadata = { title: 'Project' };
@@ -31,6 +32,7 @@ const VIEWS = [
   { id: 'list', label: 'List' },
   { id: 'board', label: 'Board' },
   { id: 'deliverables', label: 'Deliverables' },
+  { id: 'time', label: 'Time' },
 ] as const;
 
 export default async function ProjectPage({
@@ -141,6 +143,15 @@ export default async function ProjectPage({
         />
       ) : view === 'board' ? (
         <BoardView tasks={tasks} members={memberOptions} move={moveTaskAction.bind(null, slug)} />
+      ) : view === 'time' ? (
+        <ProjectTime
+          slug={slug}
+          projectId={p.id}
+          currency={p.currency}
+          budgetMinor={p.budgetMinor}
+          hourlyRateMinor={p.hourlyRateMinor}
+          isAdmin={ctx.role === 'owner' || ctx.role === 'admin'}
+        />
       ) : (
         <DeliverablesView
           currentUserId={ctx.user.id}

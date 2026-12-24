@@ -2,6 +2,9 @@ import Link from 'next/link';
 import { signOutAction } from '@/app/(auth)/actions';
 import { PlanLimitDialog } from '@/components/billing/plan-limit-dialog';
 import { NotificationBell } from '@/components/notifications/notification-bell';
+import { RunningTimer } from '@/components/time/running-timer';
+import { getRunningTimer } from '@/features/time/queries';
+import { stopTimerAction } from './time/actions';
 import { AppShell } from '@/components/shell/app-shell';
 import { navItems, settingsTabs } from '@/components/shell/nav';
 import type { PaletteCommand } from '@/components/ui/command-palette';
@@ -55,6 +58,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
       })),
   ];
   const email = ctx.user.email ?? '';
+  const timer = await getRunningTimer(ctx.workspace.id, ctx.user.id);
   return (
     <AppShell
       workspace={{ name: ctx.workspace.name, slug }}
@@ -64,12 +68,26 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
       commands={commands}
       signOut={signOutAction}
       bell={
-        <NotificationBell
-          slug={slug}
-          workspaceId={ctx.workspace.id}
-          userId={ctx.user.id}
-          initialUnread={unread}
-        />
+        <>
+          {timer?.startedAt ? (
+            <RunningTimer
+              href={
+                timer.taskId
+                  ? `/app/${slug}/projects/${timer.projectId}/tasks/${timer.taskId}`
+                  : `/app/${slug}/time`
+              }
+              label={timer.taskTitle ?? timer.projectName}
+              startedAt={timer.startedAt}
+              stop={stopTimerAction.bind(null, slug)}
+            />
+          ) : null}
+          <NotificationBell
+            slug={slug}
+            workspaceId={ctx.workspace.id}
+            userId={ctx.user.id}
+            initialUnread={unread}
+          />
+        </>
       }
     >
       {ctx.workspace.deletion_requested_at ? (

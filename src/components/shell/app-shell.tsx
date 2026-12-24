@@ -18,6 +18,7 @@ import {
   Plus,
   Search,
   Settings,
+  Timer,
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -47,6 +48,7 @@ const ICONS: Record<NavIcon, typeof Home> = {
   approvals: CircleCheckBig,
   invoices: Receipt,
   tasks: ListChecks,
+  time: Timer,
   onboarding: ClipboardList,
   settings: Settings,
 };
