@@ -786,8 +786,7 @@ only what is left (integrations, AI meeting summaries, white-labelling).
 
 - Renewal proposals, automatic feedback requests, trends, referral rewards, a public referral
   link (`docs/LATER.md`).
-- Migration `0029` is not applied to the hosted Supabase project yet. The live site already
-  runs the new code, so the three new pages and the two new portal pages fail there until it is.
+- Migration `0029` is applied to the hosted Supabase project (2026-12-25); the security advisor shows only the expected notices.
 
 ### Assumptions
 
