@@ -3128,6 +3128,7 @@ export type Database = {
           ended_at: string | null;
           entry_date: string;
           id: string;
+          invoice_id: string | null;
           minutes: number | null;
           note: string | null;
           project_id: string;
@@ -3145,6 +3146,7 @@ export type Database = {
           ended_at?: string | null;
           entry_date?: string;
           id?: string;
+          invoice_id?: string | null;
           minutes?: number | null;
           note?: string | null;
           project_id: string;
@@ -3161,6 +3163,7 @@ export type Database = {
           ended_at?: string | null;
           entry_date?: string;
           id?: string;
+          invoice_id?: string | null;
           minutes?: number | null;
           note?: string | null;
           project_id?: string;
@@ -3176,6 +3179,13 @@ export type Database = {
             columns: ['client_id'];
             isOneToOne: false;
             referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'time_entries_invoice_id_fkey';
+            columns: ['invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'invoices';
             referencedColumns: ['id'];
           },
           {
@@ -3337,6 +3347,10 @@ export type Database = {
       accept_proposal: { Args: { p_proposal: string }; Returns: string };
       apply_checklist_template: { Args: { p_client: string; p_template: string }; Returns: string };
       attach_contract_pdf: { Args: { p_contract: string; p_file: string }; Returns: undefined };
+      bill_time: {
+        Args: { p_invoice: string; p_per_task?: boolean; p_project: string; p_through: string };
+        Returns: number;
+      };
       cancel_workspace_deletion: { Args: { p_ws: string }; Returns: undefined };
       create_project_from_template: {
         Args: { p_client: string; p_name: string; p_start: string; p_template: string };
@@ -3504,6 +3518,7 @@ export type Database = {
         }[];
       };
       publish_form_version: { Args: { p_fields: Json; p_form: string }; Returns: number };
+      release_time: { Args: { p_invoice: string }; Returns: number };
       remove_member: {
         Args: { p_reassign_to?: string; p_user: string; p_workspace: string };
         Returns: undefined;

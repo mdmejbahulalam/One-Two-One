@@ -900,6 +900,28 @@ fresh Supabase project.
 **Tests:** pgTAP isolation for both tables, unit tests for duration parsing and
 money maths, E2E timer → timesheet → project summary, axe on the new pages.
 
+### PHASE 9 — Time to invoice (added after Phase 8)
+
+**Data**
+- `time_entries.invoice_id` (nullable, `on delete set null`): the invoice that billed the
+  entry. Billed entries are locked: no edits, no deletes, no re-linking, except through the
+  billing functions below. Voiding an invoice or deleting a draft releases its time.
+- `bill_time(invoice, project, through date, per_task)` (owner/admin, draft invoice, same
+  client and currency, project has an hourly rate): adds lines for the project's unbilled
+  billable time up to the date — one per task or one for the project — at the project rate,
+  hours rounded to 2 decimals; links the entries; audited.
+- `release_time(invoice)` (owner/admin, draft): unlinks the invoice's time.
+
+**UI**
+- Draft invoice: "Add time" dialog listing the client's projects with unbilled hours and
+  value; pick project, through date, one line per task or one line. A "Time on this
+  invoice" note with "Release time".
+- Project → Time: unbilled vs billed hours and value.
+- Time entries show "Invoiced" and lose edit/delete once billed.
+
+**Tests:** pgTAP for locking, billing, release, void and isolation; E2E log → bill → send →
+locked → void → released.
+
 ---
 
 ## 12. LATER PHASES (design for them, do not build)
