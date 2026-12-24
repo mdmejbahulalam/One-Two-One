@@ -650,3 +650,52 @@ None found.
 
 Remaining §12 ideas: warnings (late payment, slow replies, scope creep), automated client
 reports, integrations.
+
+## Phase 10 — Warnings — 2026-12-24
+
+The first remaining §12 idea; scope written into `docs/MASTER-PROMPT.md`.
+
+### Commands run
+
+- `pnpm test:rls:local` — 1,604 pgTAP assertions in 16 files pass (new:
+  `150_warnings_test.sql`, 28). `pnpm db:check-rls` OK; `pnpm db:types:local`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (223), `pnpm build`.
+- CI on `8f6156f`: success, including the new `warnings.spec.ts` and axe on `/warnings` and
+  `/settings/warnings`. The first run (`59a7b16`) failed on two test bugs (a text match that
+  also hit the intro sentence, and a retry that found the warning still snoozed); fixed.
+
+### What works
+
+- **Warnings page** (all members): late payments, clients slow to review a deliverable or
+  decide a change request, replies the team owes, and scope creep (many change requests, or
+  tracked time near the budget). Each links to the place to act and can be snoozed for a
+  week for the whole team. Serious at twice the threshold.
+- **Dashboard** card with the top five, **client overview** section for that client.
+- **Settings → Warnings** (owner/admin): thresholds; blank turns a warning off.
+- Members see only their clients and never invoice warnings; portal users see none.
+
+### What is missing / deferred
+
+- Notifications or an email digest when a warning appears, un-snooze in the UI, per-client
+  thresholds (`docs/LATER.md`).
+- Migration `0027` is not applied to the hosted Supabase project yet.
+
+### Assumptions
+
+See the `[P10]` lines in `docs/ASSUMPTIONS.md`.
+
+### Security notes
+
+- `client_warnings` is security invoker and checks team membership, so RLS decides every row
+  (invoices stay owner/admin). Snoozes require access to the client, the client's workspace
+  and the caller as author. No service role in app code (the E2E resets state with it in
+  tests only), no new dependencies.
+
+### Known issues
+
+None found.
+
+### Next phase
+
+Remaining §12 ideas: automated client reports, integrations (email, calendar, WhatsApp), AI
+meeting summaries, renewal/feedback/referral tools, white-labelling.
