@@ -149,12 +149,18 @@ select ok(exists (select 1 from public.notifications where kind = 'invoice.overd
   'owners/admins hear about overdue invoices');
 
 -- reminders: invoice …0002 is due in 11 days
-update public.workspaces set invoice_reminder_days = '{-11}' where id = '22222222-0000-4000-8000-000000000001';
+-- The offset comes from the workspace's own today: the seed's due date uses the server's UTC
+-- date, which differs from the workspace date for part of the day.
+update public.workspaces
+  set invoice_reminder_days = array[app.ws_today(id) - (select due_date from public.invoices where id = 'aaaaaaaa-0000-4000-8000-000000000002')]
+  where id = '22222222-0000-4000-8000-000000000001';
 set local role service_role;
 select ok(app.queue_reminders() >= 1, 'the reminders job queues work');
 select app.queue_reminders();
 reset role;
-select is((select count(*) from public.email_outbox where idempotency_key like 'invoice-reminder:aaaaaaaa-0000-4000-8000-000000000002:-11:%'),
+select is((select count(*) from public.email_outbox where idempotency_key like
+  'invoice-reminder:aaaaaaaa-0000-4000-8000-000000000002:' || (select invoice_reminder_days[1] from public.workspaces
+    where id = '22222222-0000-4000-8000-000000000001') || ':%'),
   1::bigint, 'one reminder per invoice and offset, even when the job runs twice');
 select is((select count(*) from public.email_outbox where idempotency_key like 'invoice-reminder:aaaaaaaa-0000-4000-8000-000000000101:%'),
   0::bigint, 'paid invoices get no reminders');

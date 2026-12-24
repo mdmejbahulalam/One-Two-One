@@ -980,18 +980,52 @@ E2E generate → edit → send → portal sees it; axe on the new pages.
 
 ---
 
+### PHASE 12 — Renewals, feedback and referrals (added after Phase 11, from §12)
+
+From §12: tools that keep clients, hear from them and grow from them.
+
+**Data**
+- `client_renewals`: history of renewal decisions per client: previous date, outcome
+  `renewed | ended`, new date and monthly value (renewed), note, who decided. RPC
+  `record_renewal(client, outcome, new_date, new_value, note)` (owner/admin, AAL-checked,
+  audited) moves `clients.renewal_date` and value forward, or ends the client. Job
+  `job_renewal_reminders()` tells the client's team 30 and 7 days before a renewal date
+  (`renewal.due`, once per date).
+- `feedback_requests`: one open request per client with a question (default: how likely to
+  recommend, 0–10), the answer (`score`, `comment`) and who answered. Team members with access
+  ask; the client's portal users are notified (`feedback.requested`) and answer once through
+  `answer_feedback(request, score, comment)`; the team is notified (`feedback.received`).
+- `referrals`: a portal user refers a business (name, optional email and company, note).
+  Status `new | contacted | won | lost`. Owners/admins are notified (`referral.received`),
+  change the status and can convert it into a lead client (`convert_referral`).
+- RLS: renewals readable by anyone with access to the client, written only by the RPC.
+  Feedback readable by the team with access and the client's portal users. Referrals
+  readable by the team with access to the referring client and its portal users; inserted
+  only by the client's portal users; updated by owners/admins (status only).
+
+**UI**
+- Renewals page: overdue and next 90 days, record an outcome (owner/admin), history on the
+  client overview.
+- Feedback page: NPS for the last 12 months, responses, "Ask for feedback".
+- Referrals page: list, status, convert to lead.
+- Portal: Feedback (answer, past answers) and "Refer a business" (form and your referrals).
+
+**Tests:** pgTAP isolation for the three tables, the RPCs, the one-open-request rule, the
+reminder job and the referral guard; unit tests for NPS maths; E2E renew → feedback ask and
+answer → referral submit and convert; axe on the new pages.
+
+---
+
 ## 12. LATER PHASES (design for them, do not build)
 
+Automated client reports, time and profit tracking, warnings, and renewal, feedback and
+referral tools were built as Phases 8–12.
+
 Leave clean seams, not code:
-- **Automated client reports** — `reports` table design in `docs/LATER.md`;
-  deliverables model already supports report files.
 - **Email, calendar, WhatsApp integrations** — adapters folder pattern;
   `activities.source` enum already includes `email|calendar|whatsapp`.
-- **Time & profit tracking** — `tasks` keeps `estimate_minutes`; no UI yet.
-- **Warnings** (late payment, slow replies, scope creep) — events already in
-  `activities` / `change_request_events` with timestamps to compute from.
 - **AI meeting summaries / follow-up drafts** — `activities.kind = 'meeting'`.
-- **Renewal, feedback, referral tools; white-labelling** — `workspaces`
+- **White-labelling** — `workspaces`
   branding + custom domain column reserved (nullable, unused).
 
 ---

@@ -590,6 +590,64 @@ export type Database = {
           },
         ];
       };
+      client_renewals: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          decided_by: string | null;
+          id: string;
+          monthly_value_minor: number | null;
+          new_date: string | null;
+          note: string;
+          outcome: Database['public']['Enums']['renewal_outcome'];
+          previous_date: string | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          decided_by?: string | null;
+          id?: string;
+          monthly_value_minor?: number | null;
+          new_date?: string | null;
+          note?: string;
+          outcome: Database['public']['Enums']['renewal_outcome'];
+          previous_date?: string | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          decided_by?: string | null;
+          id?: string;
+          monthly_value_minor?: number | null;
+          new_date?: string | null;
+          note?: string;
+          outcome?: Database['public']['Enums']['renewal_outcome'];
+          previous_date?: string | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'client_renewals_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_renewals_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       client_reports: {
         Row: {
           client_id: string;
@@ -1206,6 +1264,64 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'email_outbox_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      feedback_requests: {
+        Row: {
+          client_id: string;
+          comment: string | null;
+          created_at: string;
+          id: string;
+          question: string;
+          requested_by: string | null;
+          responded_at: string | null;
+          responded_by: string | null;
+          score: number | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          comment?: string | null;
+          created_at?: string;
+          id?: string;
+          question?: string;
+          requested_by?: string | null;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          score?: number | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          client_id?: string;
+          comment?: string | null;
+          created_at?: string;
+          id?: string;
+          question?: string;
+          requested_by?: string | null;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          score?: number | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'feedback_requests_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feedback_requests_workspace_id_fkey';
             columns: ['workspace_id'];
             isOneToOne: false;
             referencedRelation: 'workspaces';
@@ -2857,6 +2973,74 @@ export type Database = {
         };
         Relationships: [];
       };
+      referrals: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          id: string;
+          lead_client_id: string | null;
+          note: string;
+          referred_company: string | null;
+          referred_email: string | null;
+          referred_name: string;
+          status: Database['public']['Enums']['referral_status'];
+          submitted_by: string | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          lead_client_id?: string | null;
+          note?: string;
+          referred_company?: string | null;
+          referred_email?: string | null;
+          referred_name: string;
+          status?: Database['public']['Enums']['referral_status'];
+          submitted_by?: string | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          lead_client_id?: string | null;
+          note?: string;
+          referred_company?: string | null;
+          referred_email?: string | null;
+          referred_name?: string;
+          status?: Database['public']['Enums']['referral_status'];
+          submitted_by?: string | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'referrals_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'referrals_lead_client_id_fkey';
+            columns: ['lead_client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'referrals_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       signatures: {
         Row: {
           body_sha256: string;
@@ -3512,6 +3696,10 @@ export type Database = {
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string };
       accept_proposal: { Args: { p_proposal: string }; Returns: string };
+      answer_feedback: {
+        Args: { p_comment: string; p_request: string; p_score: number };
+        Returns: undefined;
+      };
       apply_checklist_template: { Args: { p_client: string; p_template: string }; Returns: string };
       attach_contract_pdf: { Args: { p_contract: string; p_file: string }; Returns: undefined };
       bill_time: {
@@ -3533,6 +3721,7 @@ export type Database = {
           title: string;
         }[];
       };
+      convert_referral: { Args: { p_referral: string }; Returns: string };
       create_project_from_template: {
         Args: { p_client: string; p_name: string; p_start: string; p_template: string };
         Returns: string;
@@ -3691,6 +3880,7 @@ export type Database = {
         }[];
       };
       job_queue_reminders: { Args: Record<PropertyKey, never>; Returns: number };
+      job_renewal_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       mark_proposal_viewed: { Args: { p_proposal: string }; Returns: undefined };
       project_time_summary: {
         Args: { p_project: string };
@@ -3704,6 +3894,16 @@ export type Database = {
         }[];
       };
       publish_form_version: { Args: { p_fields: Json; p_form: string }; Returns: number };
+      record_renewal: {
+        Args: {
+          p_client: string;
+          p_new_date: string;
+          p_new_value: number;
+          p_note: string;
+          p_outcome: Database['public']['Enums']['renewal_outcome'];
+        };
+        Returns: string;
+      };
       release_time: { Args: { p_invoice: string }; Returns: number };
       remove_member: {
         Args: { p_reassign_to?: string; p_user: string; p_workspace: string };
@@ -3780,6 +3980,8 @@ export type Database = {
       proposal_status: 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired';
       qc_decision: 'pass' | 'fail';
       recurring_interval: 'monthly' | 'quarterly' | 'yearly';
+      referral_status: 'new' | 'contacted' | 'won' | 'lost';
+      renewal_outcome: 'renewed' | 'ended';
       report_status: 'draft' | 'sent';
       requester_kind: 'team' | 'client';
       signer_kind: 'client' | 'agency';
@@ -3941,6 +4143,8 @@ export const Constants = {
       proposal_status: ['draft', 'sent', 'viewed', 'accepted', 'declined', 'expired'],
       qc_decision: ['pass', 'fail'],
       recurring_interval: ['monthly', 'quarterly', 'yearly'],
+      referral_status: ['new', 'contacted', 'won', 'lost'],
+      renewal_outcome: ['renewed', 'ended'],
       report_status: ['draft', 'sent'],
       requester_kind: ['team', 'client'],
       signer_kind: ['client', 'agency'],
