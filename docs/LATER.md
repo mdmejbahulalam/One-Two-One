@@ -26,3 +26,4 @@ Seams are designed in; no code is built for these yet. TODOs live only in this f
 - **Stripe cancellation on workspace deletion** — cancel an active subscription automatically when the purge deletes a workspace.
 - **Cursor pagination everywhere** — the clients table (virtualised, 2,000 rows), client activity and messages (latest 200) still load a window instead of pages.
 - **Full keyboard-only golden path** — extend the keyboard spec from client creation to the portal and invoicing steps.
+- **Platform admin extras** — add/remove platform admins from the console (with a second admin's approval), impersonation for support (read-only, time-limited, logged and shown to the workspace), email the workspace owner on suspension, and charts of sign-ups and revenue over time.

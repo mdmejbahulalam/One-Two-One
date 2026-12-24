@@ -136,3 +136,8 @@ One line each, with the phase in which the assumption was made.
 - [P12] Any team member with access to a client can ask for feedback; only owners/admins withdraw unanswered requests.
 - [P12] Referrals come only from signed-in portal users and are seen by owners/admins and the members assigned to the referring client. The referred person's email is optional and the form asks clients to share it only with consent; it is never emailed automatically.
 - [P12] "Convert to lead" creates a lead client named after the company (or the person) with a note holding the contact details; it does not create a contact record or send anything.
+- [P13] Platform admins are added only with SQL (docs/DEPLOYMENT.md §1); the console has no "add admin" button, so a stolen admin session cannot create more admins.
+- [P13] Two-factor (AAL2) is always required in the console, whatever the admin's own setting; an admin without a factor is sent to set one up.
+- [P13] The console shows metadata and counts only (plan, usage, members' emails, roles, sign-in times, audit action names), never client content; opening a workspace's page is itself logged.
+- [P13] A manual plan change writes the workspace's subscription row as `active`; a later Stripe event for that workspace overrides it.
+- [P13] Suspension closes the workspace to its team and its portal users at the database level (RLS helpers), but scheduled jobs keep running and nothing is deleted; members and clients see the reason on `/suspended/[ws]`.

@@ -44,6 +44,19 @@ in `.env.example` with a comment.
 9. **Check** with the advisors: Dashboard → Advisors → Security and Performance should show no
    errors (RLS is enabled and forced on every table; `pnpm db:check-rls` verifies this in CI).
 
+### Platform admins (Phase 13)
+
+The console at `/admin` is closed until someone is made a platform admin. Sign up in the app
+first, then run this in the Supabase SQL editor with your own sign-in email:
+
+```sql
+insert into public.platform_admins (user_id)
+select id from auth.users where email = 'you@example.com';
+```
+
+Open `/admin`; you will be asked to set up two-factor before the console loads. Remove an
+admin with `delete from public.platform_admins where user_id = '…';`.
+
 ## 2. Vercel
 
 1. **Import the repository** in Vercel (framework preset: Next.js; install command

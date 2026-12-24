@@ -1131,3 +1131,9 @@ No new policies: `time_entries.invoice_id` is written only by the security-defin
 - `feedback_requests`: select for the team with access to the client and the client's portal users; insert by the team with access, as themselves, unanswered, in the client's workspace; delete by owner/admin while unanswered; no update policy (answers only through `answer_feedback`, which checks the caller is the client's portal user and the request is open).
 - `referrals`: select for the team with access to the referring client and its portal users; insert only by the client's portal users, as themselves, status `new`, no lead; update by owner/admin, and a trigger allows only the status to change (the lead link is set by `convert_referral`, owner/admin, AAL-checked, audited).
 - Tested in `supabase/tests/rls/170_renewals_feedback_referrals_test.sql`.
+
+## Platform admin console (Phase 13)
+
+- `platform_admins`, `platform_audit_logs`: RLS enabled and forced, no policies; read and written only through the `platform_*` functions, which check `app.is_platform_admin()` and AAL2 and log every write.
+- Suspension: `app.is_member`, `app.has_role`, `app.can_access_client`, `app.is_portal_user_for` and `app.is_portal_user_in_workspace` return false while the workspace is suspended, so every policy built on them closes the workspace to its team and portal users. The service role (jobs) is unaffected.
+- Tested in `supabase/tests/rls/180_platform_admin_test.sql`.

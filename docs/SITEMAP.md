@@ -119,6 +119,19 @@ exists, so there are no dead links.
 
 ## API routes
 
+## Platform admin (`/admin`) and suspension
+
+Platform admins only (404 for everyone else), always with two-factor.
+
+| Route                    | Purpose                                                          | Phase |
+| ------------------------ | ---------------------------------------------------------------- | ----- |
+| `/admin`                 | Totals, plans, last run of each job, email queue                 | 13    |
+| `/admin/workspaces`      | Search workspaces: owner, plan, members, clients, storage        | 13    |
+| `/admin/workspaces/[id]` | Plan, usage, team, recent actions; change plan, suspend, lift    | 13    |
+| `/admin/users`           | Search users: sign-in, two-factor, workspaces, portals           | 13    |
+| `/admin/log`             | What platform admins did                                         | 13    |
+| `/suspended/[ws]`        | Shown to a suspended workspace's team and clients, with a reason | 13    |
+
 | Route                       | Purpose                                                | Auth                 | Phase |
 | --------------------------- | ------------------------------------------------------ | -------------------- | ----- |
 | `GET /api/files/[id]`       | Return a 5-minute signed URL after an RLS-checked read | user session         | 3     |

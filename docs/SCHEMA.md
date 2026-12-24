@@ -372,3 +372,10 @@ index takes over on larger workspaces.
 - `client_renewals`: append-only history of renewal decisions (`previous_date`, outcome `renewed | ended`, `new_date` and `monthly_value_minor` when renewed, `note`, `decided_by`). `record_renewal(client, outcome, new_date?, new_value?, note?)` moves `clients.renewal_date`/value forward or ends the client. `job_renewal_reminders()` (service role) notifies the client's team 30 and 7 days before.
 - `feedback_requests`: one open request per client (partial unique index); `question`, answer `score` (0–10), `comment`, `responded_by`/`responded_at`. Answered with `answer_feedback(request, score, comment)`.
 - `referrals`: business referred by a client's portal user (`referred_name`, optional `referred_email`/`referred_company`, `note`), status `new | contacted | won | lost`, `lead_client_id` set by `convert_referral(referral)`.
+
+## Platform admin console — `0030_phase13_platform_admin.sql`
+
+- `platform_admins` (`user_id`, `created_by`, `created_at`): who runs the SaaS. Added by SQL only; RLS on, no policies.
+- `platform_audit_logs` (`actor_id`, `action`, `workspace_id`, `details`): append-only (`prevent_mutation`); plain ids without foreign keys so entries outlive deleted users and workspaces.
+- `workspaces.suspended_at`, `suspended_reason`: set by `platform_suspend`, cleared by `platform_unsuspend`.
+- Functions (security definer, all start with `app.platform_guard()`: platform admin and AAL2): `platform_access()`, `platform_overview()`, `platform_workspaces(search, limit, offset)`, `platform_workspace(id)`, `platform_users(search, limit, offset)`, `platform_audit(limit)`, `platform_set_plan(ws, plan, note)`, `platform_suspend(ws, reason)`, `platform_unsuspend(ws)`. `my_suspension(slug?)` tells a member or portal user why their workspace is closed.
